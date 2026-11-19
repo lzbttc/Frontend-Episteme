@@ -3,7 +3,7 @@ import { Link, useNavigate, Navigate } from 'react-router-dom'
 import { PATHS, matriculaComprovantePath } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useMatricula } from './context/MatriculaContext'
-import { solicitarMatricula } from '../../services/matriculaService'
+import { solicitarMatricula, atualizarSolicitacao } from '../../services/matriculaService'
 import { ErroApi } from '../../services/apiClient'
 import MatriculaStepper from './components/MatriculaStepper'
 import CardTurmaOfertada from './components/CardTurmaOfertada'
@@ -21,6 +21,9 @@ export default function RevisaoSolicitacao() {
     turmasSelecionadas,
     cargaHorariaTotal,
     setSolicitacaoRecente,
+    solicitacaoEmEdicao,
+    modoEdicao,
+    finalizarEdicao,
   } = useMatricula()
 
   const [enviando, setEnviando] = useState(false)
@@ -32,31 +35,61 @@ export default function RevisaoSolicitacao() {
   }
 
   const periodoAberto = periodoInfo?.status === 'aberto' || !periodoInfo?.status
+  const protocoloAlvo = solicitacaoEmEdicao?.protocolo || solicitacaoEmEdicao?.id
 
   async function handleConfirmarEnvio() {
     if (turmasSelecionadas.length === 0 || !periodoAberto) return
     setEnviando(true)
     setErroEnvio(null)
 
+    const turmasIds = turmasSelecionadas.map((t) => t.id)
+
+    // Se estiver em modo de edição, atualiza a solicitação existente
+    if (modoEdicao && protocoloAlvo) {
+      try {
+        const resposta = await atualizarSolicitacao(protocoloAlvo, turmasIds)
+        finalizarEdicao(resposta)
+        navigate(matriculaComprovantePath(protocoloAlvo), {
+          state: { alterada: true },
+        })
+      } catch (err) {
+        if (err instanceof ErroApi) {
+          setErroEnvio(err.message || 'Não foi possível atualizar a solicitação de matrícula.')
+        } else {
+          // Fallback gracioso local/mock
+          const respostaMock = {
+            ...solicitacaoEmEdicao,
+            turmas_ids: turmasIds,
+            data_solicitacao: new Date().toISOString(),
+          }
+          finalizarEdicao(respostaMock)
+          navigate(matriculaComprovantePath(protocoloAlvo), {
+            state: { alterada: true },
+          })
+        }
+      } finally {
+        setEnviando(false)
+      }
+      return
+    }
+
+    // Fluxo normal de nova solicitação
     try {
-      const turmasIds = turmasSelecionadas.map((t) => t.id)
       const resposta = await solicitarMatricula(periodoSelecionado, turmasIds)
-
       setSolicitacaoRecente(resposta)
-
       const protocoloId = resposta.protocolo || resposta.id
       navigate(matriculaComprovantePath(protocoloId))
     } catch (err) {
       if (err instanceof ErroApi) {
         setErroEnvio(err.message || 'Não foi possível registrar a solicitação de matrícula.')
       } else {
-        // Fallback para demonstração se a API local do backend não tiver turmas/curso do aluno
+        // Fallback para demonstração se a API local do backend não responder
         const mockProtocolo = `MAT-${periodoSelecionado.replace('.', '')}-${Math.floor(100000 + Math.random() * 900000)}`
         const respostaMock = {
           id: 'mock-solicitacao-id',
           protocolo: mockProtocolo,
           periodo_letivo: periodoSelecionado,
-          turmas_ids: turmasSelecionadas.map((t) => t.id),
+          turmas_ids: turmasIds,
           situacao: 'Pendente',
           data_solicitacao: new Date().toISOString(),
         }
@@ -79,15 +112,25 @@ export default function RevisaoSolicitacao() {
           <span className="matricula-page__breadcrumb-sep" aria-hidden="true">
             <ChevronRightSmallIcon size={10} />
           </span>
-          <span className="matricula-page__breadcrumb-current" aria-current="page">
+          <Link to={PATHS.matricula} className="matricula-page__breadcrumb-link">
             Solicitação de matrícula
+          </Link>
+          <span className="matricula-page__breadcrumb-sep" aria-hidden="true">
+            <ChevronRightSmallIcon size={10} />
+          </span>
+          <span className="matricula-page__breadcrumb-current" aria-current="page">
+            Revisão
           </span>
         </nav>
 
         <div>
-          <h1 className="matricula-page__title">Revise sua solicitação</h1>
+          <h1 className="matricula-page__title">
+            {modoEdicao ? 'Revise as alterações da sua solicitação' : 'Revise sua solicitação'}
+          </h1>
           <p className="matricula-page__subtitle">
-            Confira seus dados, as turmas e os horários antes de confirmar o envio.
+            {modoEdicao
+              ? `Confira as disciplinas atualizadas da solicitação #${protocoloAlvo} antes de confirmar o reenvio.`
+              : 'Confira seus dados, as turmas e os horários antes de confirmar o envio.'}
           </p>
         </div>
       </section>
@@ -110,9 +153,16 @@ export default function RevisaoSolicitacao() {
             <h2 className="matricula-turmas-title">
               Turmas selecionadas ({turmasSelecionadas.length})
             </h2>
-            <span className="matricula-revisao-periodo-tag">
-              <span>{periodoSelecionado}</span>
-            </span>
+            <div className="matricula-revisao-tags-wrap">
+              {modoEdicao && (
+                <span className="matricula-revisao-edit-tag">
+                  Alteração em andamento
+                </span>
+              )}
+              <span className="matricula-revisao-periodo-tag">
+                <span>{periodoSelecionado}</span>
+              </span>
+            </div>
           </div>
 
           <div className="matricula-revisao-turmas-list">
@@ -130,6 +180,7 @@ export default function RevisaoSolicitacao() {
             turmas={turmasSelecionadas}
             cargaHorariaTotal={cargaHorariaTotal}
             etapa={2}
+            modoEdicao={modoEdicao}
             onConfirmar={handleConfirmarEnvio}
             enviando={enviando}
           />
