@@ -8,8 +8,15 @@ import Button from '../../components/Button/Button'
 import {
   ChevronRightSmallIcon,
   FileTextIcon,
+  EditIcon,
 } from '../../components/icons'
 import './MinhasSolicitacoes.css'
+
+function formatarSituacao(situacao) {
+  if (!situacao) return 'Pendente'
+  const str = String(situacao).trim()
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+}
 
 function formatarDataEnvio(dataIso) {
   if (!dataIso) return '16/09/2026 · 10:42'
@@ -29,15 +36,13 @@ function formatarDataEnvio(dataIso) {
 export default function MinhasSolicitacoes() {
   usePageTitle('Minhas Solicitações de Matrícula')
   const navigate = useNavigate()
-  const { solicitacaoRecente } = useMatricula()
+  const { solicitacaoRecente, iniciarEdicao } = useMatricula()
 
   const [solicitacoes, setSolicitacoes] = useState([])
   const [carregando, setCarregando] = useState(true)
-  const [erro, setErro] = useState('')
 
   const carregarSolicitacoes = useCallback(async () => {
     setCarregando(true)
-    setErro('')
     try {
       const dados = await obterMinhasSolicitacoes()
       let lista = Array.isArray(dados) ? dados : []
@@ -93,7 +98,13 @@ export default function MinhasSolicitacoes() {
   }, [solicitacaoRecente])
 
   useEffect(() => {
-    carregarSolicitacoes()
+    let ativo = true
+    Promise.resolve().then(() => {
+      if (ativo) carregarSolicitacoes()
+    })
+    return () => {
+      ativo = false
+    }
   }, [carregarSolicitacoes])
 
   function handleVerDetalhes(item) {
@@ -178,7 +189,7 @@ export default function MinhasSolicitacoes() {
                     item.quantidade_turmas ||
                     (Array.isArray(item.turmas_ids) ? item.turmas_ids.length : 0) ||
                     1
-                  const situacao = item.situacao || 'Pendente'
+                  const situacao = formatarSituacao(item.situacao || 'Pendente')
 
                   return (
                     <tr key={protocolo || item.id}>
@@ -193,14 +204,30 @@ export default function MinhasSolicitacoes() {
                           {situacao}
                         </span>
                       </td>
-                      <td>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleVerDetalhes(item)}
-                        >
-                          Ver detalhes
-                        </Button>
+                      <td className="minhas-solicitacoes-td--acoes">
+                        <div className="minhas-solicitacoes-actions-wrap">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleVerDetalhes(item)}
+                          >
+                            Detalhes
+                          </Button>
+                          {situacao.toLowerCase() === 'pendente' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="minhas-solicitacoes-btn-editar"
+                              onClick={() => {
+                                iniciarEdicao(item, [])
+                                navigate(PATHS.matricula)
+                              }}
+                            >
+                              <EditIcon size={14} />
+                              <span>Editar</span>
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )
