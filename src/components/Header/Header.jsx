@@ -12,6 +12,7 @@ import {
 } from '../icons'
 import { PATHS } from '../../routes/paths'
 import { useAuth } from '../../hooks/useAuth'
+import { useNotificacoes } from '../../hooks/useNotificacoes'
 import './Header.css'
 /**
  * Cabeçalho principal da aplicação para as páginas internas autenticadas.
@@ -20,14 +21,14 @@ import './Header.css'
  */
 function Header() {
   const { aluno, eAdmin, logout } = useAuth()
+  const { temNaoLidas } = useNotificacoes()
   const navigate = useNavigate()
   const location = useLocation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const dropdownRef = useRef(null)
 
   const student = aluno || { name: 'Usuário', matricula: '' }
-  const isGerenciamentoAtivo =
-    location.pathname === PATHS.gerenciamentoNoticias
+  const isGerenciamentoAtivo = location.pathname === PATHS.gerenciamentoNoticias
 
   function handleLogout() {
     setDropdownOpen(false)
@@ -108,7 +109,7 @@ function Header() {
             onClick={() => navigate(PATHS.notificacoes)}
           >
             <BellIcon size={20} />
-            <span className="header__badge-dot" />
+            {temNaoLidas && <span className="header__badge-dot" />}
           </button>
 
           <Link
@@ -164,7 +165,10 @@ function Header() {
                     navigate(PATHS.meuPerfil)
                   }}
                 >
-                  <UserOutlineIcon size={17} className="header__dropdown-item-icon" />
+                  <UserOutlineIcon
+                    size={17}
+                    className="header__dropdown-item-icon"
+                  />
                   <span>Meu perfil</span>
                 </button>
 
@@ -176,7 +180,10 @@ function Header() {
                   type="button"
                   onClick={handleLogout}
                 >
-                  <LogoutIcon size={17} className="header__dropdown-item-icon" />
+                  <LogoutIcon
+                    size={17}
+                    className="header__dropdown-item-icon"
+                  />
                   <span>Sair</span>
                 </button>
               </div>
