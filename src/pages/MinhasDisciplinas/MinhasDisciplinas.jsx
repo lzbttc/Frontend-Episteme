@@ -329,12 +329,16 @@ function MinhasDisciplinas() {
                         <UserFilledIcon className="minhas-disciplinas__info-icon" />
                         <span className="minhas-disciplinas__info-text">
                           {disc.professor}
-                          {disc.department ? ` • ${disc.department}` : ''}
-                          {isCompleted && disc.finalGrade
-                            ? ` • Média: ${disc.finalGrade}`
+                          {disc.department
+                            ? `\u00A0\u00A0\u00A0${disc.department}`
                             : ''}
-                          {!isCompleted && disc.frequencia
-                            ? ` • Freq: ${disc.frequencia}`
+                          {isCompleted && disc.finalGrade
+                            ? `\u00A0\u00A0\u00A0Média: ${disc.finalGrade}`
+                            : ''}
+                          {!isCompleted &&
+                          disc.frequencia &&
+                          disc.frequencia !== '—'
+                            ? `\u00A0\u00A0\u00A0Frequência: ${disc.frequencia}`
                             : ''}
                         </span>
                       </div>
