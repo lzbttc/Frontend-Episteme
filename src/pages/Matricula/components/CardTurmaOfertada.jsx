@@ -21,7 +21,7 @@ function formatarHora(horaStr) {
   return `${partes[0]}:${partes[1]}`
 }
 
-export function formatarHorarios(horarios = []) {
+function formatarHorarios(horarios = []) {
   if (!Array.isArray(horarios) || horarios.length === 0) {
     return 'Horário e local a definir'
   }
@@ -62,8 +62,6 @@ export default function CardTurmaOfertada({
   const professor = turma.professor?.nome || turma.professor_nome || 'Docente a definir'
   const horariosFormatados = formatarHorarios(turma.horarios)
   const campus = turma.campus || 'Campus II'
-  const capacidade = turma.capacidade != null ? turma.capacidade : 40
-  const vagas = turma.vagas_disponiveis != null ? turma.vagas_disponiveis : 18
 
   return (
     <article
@@ -117,10 +115,6 @@ export default function CardTurmaOfertada({
 
       <div className="turma-card__footer">
         <span className="turma-card__modality">Presencial · {campus}</span>
-        <span className="turma-card__vacancies">
-          <strong>{vagas} vagas disponíveis</strong>
-          {!modoVisualizacao && ` · Capacidade: ${capacidade}`}
-        </span>
       </div>
     </article>
   )
