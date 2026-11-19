@@ -452,3 +452,64 @@
   color: var(--color-primary-dark);
   border-color: rgba(29, 78, 216, 0.25);
 }
+
+/* Progressive loading placeholders and per-section status */
+.pagina-inicial__banner-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pagina-inicial__skeleton {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-soft) 25%,
+    var(--color-border) 50%,
+    var(--color-surface-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: pagina-inicial-shimmer 1.4s ease-in-out infinite;
+}
+
+.pagina-inicial__skeleton--title {
+  width: 240px;
+  max-width: 100%;
+  height: 32px;
+}
+
+.pagina-inicial__skeleton--course {
+  width: 180px;
+  max-width: 100%;
+  height: 18px;
+}
+
+.pagina-inicial__skeleton--gauge {
+  width: 96px;
+  height: 108px;
+  border-radius: 12px;
+}
+
+.pagina-inicial__section-error {
+  margin: 8px 0 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.pagina-inicial__compromisso-status {
+  margin: 0;
+  padding: 12px 0;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@keyframes pagina-inicial-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

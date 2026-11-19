@@ -95,11 +95,23 @@ async function obterResumo() {
   }
 }
 
+async function buscarAlunoECurso(usuarioId) {
+  const aluno = await buscarCadastroAluno(usuarioId)
+  if (!aluno) {
+    return { aluno: null, curso: null }
+  }
+
+  const curso = await requisitar('academico', `/cursos/${aluno.curso_id}`)
+  return { aluno, curso }
+}
+
 export async function obterAluno() {
   const usuarioId = lerUsuarioId(obterToken())
-  const usuario = await requisitar('identidade', `/usuarios/${usuarioId}`)
-  const aluno = await buscarCadastroAluno(usuarioId)
-  const resumo = await obterResumo()
+  const [usuario, { aluno, curso }, resumo] = await Promise.all([
+    requisitar('identidade', `/usuarios/${usuarioId}`),
+    buscarAlunoECurso(usuarioId),
+    obterResumo(),
+  ])
   const metrics = resumo ? mapearMetricas(resumo) : []
 
   if (!aluno) {
@@ -112,8 +124,6 @@ export async function obterAluno() {
       metrics,
     }
   }
-
-  const curso = await requisitar('academico', `/cursos/${aluno.curso_id}`)
 
   return {
     student: {
