@@ -1,22 +1,27 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { PATHS } from '../../routes/paths'
 import Accordion from '../../components/Accordion/Accordion'
 import Badge from '../../components/Badge/Badge'
-import Button from '../../components/Button/Button'
 import {
   AcademicCapIcon,
   BellIcon,
   BookOpenIcon,
   CalendarIcon,
+  CheckCircleIcon,
   ChevronRightSmallIcon,
+  ClockSolidIcon,
+  DocumentIcon,
+  HelpChatIcon,
   HelpCircleIcon,
   MegaphoneIcon,
   SearchIcon,
   SearchSlashIcon,
+  UserFilledIcon,
   UserIcon,
+  ZapOutlineIcon,
 } from '../../components/icons'
 import {
   CATEGORIAS_AJUDA,
@@ -37,7 +42,82 @@ const SUBTITULOS_POR_PERFIL = {
     'Orientações sobre gestão acadêmica, deferimento de matrículas, turmas e ensalamento.',
 }
 
-function obterIconeCategoria(iconeNome, size = 16) {
+const CANAIS_ATENDIMENTO = [
+  {
+    id: 'secretaria',
+    nome: 'Secretaria Acadêmica',
+    email: 'secretaria@episteme.dev',
+    telefone: '(11) 3456-7890',
+    local: 'Prédio Central, Térreo — Sala 102',
+    horario: 'Segunda a Sexta, 08h às 20h',
+    descricao:
+      'Responsável por requerimentos regimentais, certidões acadêmicas, histórico oficial, diplomas e orientações gerais de matrícula.',
+    badge: 'Atendimento Geral',
+    icone: 'secretaria',
+  },
+  {
+    id: 'suporte',
+    nome: 'Suporte Técnico',
+    email: 'suporte@episteme.dev',
+    telefone: '(11) 3456-7891',
+    local: 'Ambiente Virtual / Central TI',
+    horario: 'Segunda a Sexta, 08h às 22h',
+    descricao:
+      'Atendimento a dificuldades de acesso, inconsistências na Turma Virtual, autenticação no portal e suporte a plataformas digitais.',
+    badge: 'Sistemas & TI',
+    icone: 'suporte',
+  },
+  {
+    id: 'coordenacao',
+    nome: 'Coordenação de Curso',
+    email: 'coordenacao@episteme.dev',
+    telefone: '(11) 3456-7892',
+    local: 'Bloco Acadêmico B — 2º Andar',
+    horario: 'Segunda a Sexta, 09h às 18h',
+    descricao:
+      'Dúvidas pedagógicas, equivalência e dispensa de disciplinas, estágios supervisionados, TCC e trancamentos extraordinários.',
+    badge: 'Docência & Gestão',
+    icone: 'coordenacao',
+  },
+]
+
+const PLANTOES_INFORMATIVOS = [
+  {
+    id: 'presencial',
+    tipo: 'Atendimento Presencial',
+    localizacao: 'Bloco Central',
+    periodo: 'Seg a Sex',
+    titulo: '08:00 às 20:00 (Bloco Central)',
+    descricao:
+      'Balcão presencial aberto para entrega de documentos físicos, atestados de frequência e esclarecimento de dúvidas.',
+    detalhes:
+      'Atendimento realizado por ordem de chegada no guichê da Secretaria Central. Leve documento de identificação com foto.',
+  },
+  {
+    id: 'digital',
+    tipo: 'Canal Digital',
+    localizacao: 'E-mail Oficial',
+    periodo: 'Até 24h úteis',
+    titulo: 'Retorno de Solicitações',
+    descricao:
+      'Demandas enviadas por e-mail oficial recebem número de protocolo institucional e resposta em até 24 horas úteis.',
+    detalhes:
+      'Ao enviar mensagens aos canais oficiais, informe seu nome completo e número de matrícula para agilizar a triagem.',
+  },
+  {
+    id: 'semestre',
+    tipo: 'Semestre Letivo',
+    localizacao: 'Período 2026.2',
+    periodo: 'Vigente',
+    titulo: 'Calendário e Ajustes',
+    descricao:
+      'Prazos regimentais de cancelamento, matrícula e ajuste de disciplinas em pleno cumprimento do calendário acadêmico.',
+    detalhes:
+      'Fique atento às notificações na Central de Notificações para acompanhar as datas limites dos requerimentos.',
+  },
+]
+
+function obterIconeCategoria(iconeNome, size = 15) {
   switch (iconeNome) {
     case 'user':
       return <UserIcon size={size} />
@@ -53,6 +133,19 @@ function obterIconeCategoria(iconeNome, size = 16) {
       return <BellIcon size={size} />
     default:
       return <HelpCircleIcon size={size} />
+  }
+}
+
+function obterIconeCanal(tipo, size = 18) {
+  switch (tipo) {
+    case 'secretaria':
+      return <AcademicCapIcon size={size} />
+    case 'suporte':
+      return <HelpChatIcon size={size} />
+    case 'coordenacao':
+      return <UserFilledIcon size={size} />
+    default:
+      return <DocumentIcon size={size} />
   }
 }
 
@@ -78,6 +171,46 @@ function CentralAjuda() {
   const [categoriaAtiva, setCategoriaAtiva] = useState('todas')
   const [termoBusca, setTermoBusca] = useState('')
   const [openFaqIds, setOpenFaqIds] = useState([])
+  const [toastMessage, setToastMessage] = useState('')
+  const [activeCanalModal, setActiveCanalModal] = useState(null)
+  const [activePlantaoModal, setActivePlantaoModal] = useState(null)
+
+  const showToast = useCallback((message) => {
+    setToastMessage(message)
+    setTimeout(() => {
+      setToastMessage('')
+    }, 3800)
+  }, [])
+
+  const handleCopiarEmail = useCallback(
+    (email, nome) => {
+      if (navigator?.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(email)
+          .then(() => {
+            showToast(`E-mail de ${nome} copiado para a área de transferência!`)
+          })
+          .catch(() => {
+            showToast(`E-mail: ${email}`)
+          })
+      } else {
+        showToast(`E-mail: ${email}`)
+      }
+    },
+    [showToast]
+  )
+
+  // Fechamento de modal via tecla ESC
+  useEffect(() => {
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        setActiveCanalModal(null)
+        setActivePlantaoModal(null)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   // Alterna FAQ individual
   const handleToggleFaq = useCallback((id) => {
@@ -97,7 +230,8 @@ function CentralAjuda() {
   const handleResetFiltros = useCallback(() => {
     setTermoBusca('')
     setCategoriaAtiva('todas')
-  }, [])
+    showToast('Filtros redefinidos com sucesso!')
+  }, [showToast])
 
   // Categoria atual selecionada (quando não for 'todas')
   const categoriaAtualObj = useMemo(() => {
@@ -189,7 +323,7 @@ function CentralAjuda() {
     setOpenFaqIds([])
   }, [])
 
-  // Helper para criar itens de acordeão sem repetição do selo "Destaque Aluno"
+  // Helper para mapear FAQ para o Accordion
   const mapearFaqParaAcordeao = useCallback(
     (faq, ehPrioritaria) => {
       const categoria = CATEGORIAS_AJUDA.find((c) => c.id === faq.categoriaId)
@@ -249,328 +383,534 @@ function CentralAjuda() {
 
   return (
     <div className="central-ajuda">
-      {/* ====================================================================
-          A. Cabeçalho (Breadcrumb, Título + Perfil, Subtítulo e Busca)
-          ==================================================================== */}
-      <header className="central-ajuda__header-card">
-        <nav
-          className="central-ajuda__breadcrumb"
-          aria-label="Navegação estrutural"
-        >
-          <Link
-            to={PATHS.inicio}
-            className="central-ajuda__breadcrumb-link"
-            title="Voltar para a Página Inicial"
-          >
-            Portal Acadêmico
-          </Link>
-          <span className="central-ajuda__breadcrumb-sep" aria-hidden="true">
-            <ChevronRightSmallIcon size={14} />
-          </span>
-          <span
-            className="central-ajuda__breadcrumb-current"
-            aria-current="page"
-          >
-            Central de Ajuda
-          </span>
-        </nav>
-
-        <div className="central-ajuda__header-body">
-          <div className="central-ajuda__header-title-area">
-            <div className="central-ajuda__title-group">
-              <h1 className="central-ajuda__title">Central de Ajuda</h1>
-              <Badge
-                variant="primary"
-                size="sm"
-                className="central-ajuda__role-badge"
-              >
-                {PERFIS_LABELS[perfilAutenticado]}
-              </Badge>
-            </div>
-            <p className="central-ajuda__subtitle">
-              {SUBTITULOS_POR_PERFIL[perfilAutenticado] ||
-                'Orientações e respostas para as principais dúvidas do EPIS.'}
-            </p>
-          </div>
-
-          {/* Campo de Busca (Unificado, sem duplo 'x') */}
-          <div className="central-ajuda__search-container">
-            <form
-              className="central-ajuda__search-form"
-              onSubmit={(e) => e.preventDefault()}
-              role="search"
-            >
-              <label
-                htmlFor="input-busca-ajuda"
-                className="central-ajuda__sr-only"
-              >
-                Pesquisar na central de ajuda
-              </label>
-              <SearchIcon
-                size={18}
-                className="central-ajuda__search-icon"
-                aria-hidden="true"
-              />
-              <input
-                id="input-busca-ajuda"
-                type="text"
-                role="searchbox"
-                className="central-ajuda__search-input"
-                placeholder="Pesquisar por assunto ou palavra-chave..."
-                value={termoBusca}
-                onChange={(e) => setTermoBusca(e.target.value)}
-                autoComplete="off"
-                spellCheck="false"
-              />
-              {termoBusca && (
-                <button
-                  type="button"
-                  className="central-ajuda__search-clear"
-                  onClick={handleLimparBusca}
-                  aria-label="Limpar pesquisa"
-                  title="Limpar pesquisa"
-                >
-                  &times;
-                </button>
-              )}
-            </form>
-          </div>
-        </div>
-      </header>
-
-      {/* ====================================================================
-          B. Navegação por Categorias (Barra Horizontal Limpa)
-          ==================================================================== */}
-      <nav
-        className="central-ajuda__nav-tabs"
-        role="tablist"
-        aria-label="Navegação por categorias de ajuda"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="tab-todas"
-          aria-selected={categoriaAtiva === 'todas'}
-          className={`central-ajuda__tab-btn ${
-            categoriaAtiva === 'todas' ? 'central-ajuda__tab-btn--active' : ''
-          }`}
-          onClick={() => setCategoriaAtiva('todas')}
-        >
-          <HelpCircleIcon size={15} />
-          <span>Todas</span>
-        </button>
-
-        {CATEGORIAS_AJUDA.map((cat) => {
-          const isActive = categoriaAtiva === cat.id
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              role="tab"
-              id={`tab-${cat.id}`}
-              aria-selected={isActive}
-              className={`central-ajuda__tab-btn ${
-                isActive ? 'central-ajuda__tab-btn--active' : ''
-              }`}
-              onClick={() => setCategoriaAtiva(cat.id)}
-            >
-              {obterIconeCategoria(cat.icone, 15)}
-              <span>{cat.nome}</span>
-            </button>
-          )
-        })}
-      </nav>
-
-      {/* ====================================================================
-          C. Barra de Ações e Informações (Toolbar Compacta e Limpa)
-          ==================================================================== */}
-      <section
-        className="central-ajuda__toolbar"
-        aria-label="Ações e informações dos resultados"
-      >
-        <div className="central-ajuda__toolbar-meta">
-          <span className="central-ajuda__toolbar-count">
-            {totalFaqs}{' '}
-            {totalFaqs === 1 ? 'dúvida disponível' : 'dúvidas disponíveis'}
-          </span>
-        </div>
-
-        {totalFaqs > 0 && (
-          <div className="central-ajuda__toolbar-actions">
-            <button
-              type="button"
-              className="central-ajuda__action-link"
-              onClick={handleExpandirTodos}
-            >
-              Expandir todos
-            </button>
-            <span className="central-ajuda__action-sep" aria-hidden="true">
-              |
-            </span>
-            <button
-              type="button"
-              className="central-ajuda__action-link"
-              onClick={handleRecolherTodos}
-            >
-              Recolher todos
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Feedback de busca ativa */}
-      {termoBusca && (
-        <div className="central-ajuda__search-feedback" role="status">
-          <span>
-            Exibindo resultados para:{' '}
-            <strong>&ldquo;{termoBusca}&rdquo;</strong> ({totalResultados}{' '}
-            {totalResultados === 1 ? 'item' : 'itens'})
-          </span>
+      {/* Toast Notification (padrão Minhas Disciplinas) */}
+      {toastMessage && (
+        <div className="central-ajuda__toast" role="status" aria-live="polite">
+          <CheckCircleIcon className="central-ajuda__toast-icon" />
+          <span>{toastMessage}</span>
           <button
             type="button"
-            className="central-ajuda__search-feedback-clear"
-            onClick={handleLimparBusca}
+            className="central-ajuda__toast-close"
+            onClick={() => setToastMessage('')}
+            aria-label="Fechar notificação"
           >
-            Limpar busca
+            ×
           </button>
         </div>
       )}
 
-      {/* Estado Vazio (Sem resultados encontrados) */}
-      {totalResultados === 0 && (
-        <section
-          className="central-ajuda__empty-state"
-          role="region"
-          aria-label="Nenhum resultado encontrado"
-        >
-          <SearchSlashIcon
-            size={40}
-            className="central-ajuda__empty-icon"
-            aria-hidden="true"
-          />
-          <h2 className="central-ajuda__empty-title">
-            Nenhum conteúdo encontrado
-          </h2>
-          <p className="central-ajuda__empty-desc">
-            Não encontramos dúvidas ou orientações para &ldquo;{termoBusca}
-            &rdquo;. Verifique a ortografia ou redefina os filtros para ver
-            todas as opções.
-          </p>
-          <Button variant="primary" size="md" onClick={handleResetFiltros}>
-            Redefinir busca e filtros
-          </Button>
-        </section>
-      )}
-
-      {/* ====================================================================
-          D. Guia de Uso (Exibido SOMENTE quando uma categoria específica estiver ativa)
-          ==================================================================== */}
-      {orientacaoAtiva && (
-        <section
-          className="central-ajuda__guide-section"
-          aria-label="Orientações e Guia de Uso da Categoria"
-        >
-          <div className="central-ajuda__guide-card">
-            <div className="central-ajuda__guide-header">
-              <span className="central-ajuda__guide-kicker">
-                Guia de Uso &bull; {categoriaAtualObj?.nome} &bull;{' '}
-                {PERFIS_LABELS[perfilAutenticado]}
-              </span>
-              <h2 className="central-ajuda__guide-title">
-                {orientacaoAtiva.titulo}
-              </h2>
-              <p className="central-ajuda__guide-summary">
-                {orientacaoAtiva.resumo}
-              </p>
-            </div>
-
-            <div className="central-ajuda__guide-steps-wrapper">
-              <h3 className="central-ajuda__guide-steps-heading">
-                Procedimento passo a passo:
-              </h3>
-              <ol className="central-ajuda__guide-steps">
-                {orientacaoAtiva.passos.map((passo, idx) => (
-                  <li key={idx} className="central-ajuda__guide-step">
-                    <span
-                      className="central-ajuda__step-number"
-                      aria-hidden="true"
-                    >
-                      {idx + 1}
-                    </span>
-                    <span className="central-ajuda__step-text">{passo}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ====================================================================
-          E. Perguntas Frequentes (Separadas em: Dúvidas frequentes e Perguntas Gerais)
-          ==================================================================== */}
-      {totalFaqs > 0 && (
-        <section
-          className="central-ajuda__faq-section"
-          aria-label="Perguntas Frequentes"
-        >
-          {/* Grupo 1: Dúvidas frequentes do perfil */}
-          {faqsPrioritarias.length > 0 && (
-            <div className="central-ajuda__faq-group">
-              <div className="central-ajuda__faq-group-header">
-                <h2 className="central-ajuda__faq-group-title">
-                  Dúvidas frequentes
-                </h2>
-              </div>
-              <Accordion
-                items={accordionItemsPrioritarias}
-                openIds={openFaqIds}
-                onToggle={handleToggleFaq}
-              />
-            </div>
-          )}
-
-          {/* Grupo 2: Perguntas Gerais */}
-          {faqsGerais.length > 0 && (
-            <div className="central-ajuda__faq-group">
-              <div className="central-ajuda__faq-group-header">
-                <h2 className="central-ajuda__faq-group-title">
-                  Perguntas Gerais
-                </h2>
-              </div>
-              <Accordion
-                items={accordionItemsGerais}
-                openIds={openFaqIds}
-                onToggle={handleToggleFaq}
-              />
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* ====================================================================
-          F. Rodapé de Apoio (Contato Institucional com a Secretaria)
-          ==================================================================== */}
-      <footer
-        className="central-ajuda__footer"
-        aria-label="Canais de apoio e suporte acadêmico"
-      >
-        <div className="central-ajuda__footer-inner">
-          <p className="central-ajuda__footer-prompt">
-            Não encontrou o que precisava ou tem uma dúvida específica sobre seu
-            vínculo acadêmico?
-          </p>
-          <p className="central-ajuda__footer-contact">
-            Entre em contato com a Secretaria Acadêmica:{' '}
-            <a
-              href="mailto:secretaria@episteme.dev"
-              className="central-ajuda__footer-link"
+      {/* 1. Header Card (Breadcrumb + Title + Role Badge + Subtitle — padrão Minhas Disciplinas) */}
+      <header className="central-ajuda__header-card">
+        <div className="central-ajuda__header-content">
+          <nav
+            className="central-ajuda__breadcrumbs"
+            aria-label="Navegação estrutural"
+          >
+            <Link
+              to={PATHS.inicio}
+              className="central-ajuda__breadcrumb-link"
+              title="Voltar para a Página Inicial"
             >
-              secretaria@episteme.dev
-            </a>
+              Portal Acadêmico
+            </Link>
+            <span
+              className="central-ajuda__breadcrumb-separator"
+              aria-hidden="true"
+            >
+              <ChevronRightSmallIcon />
+            </span>
+            <span
+              className="central-ajuda__breadcrumb-current"
+              aria-current="page"
+            >
+              Central de Ajuda
+            </span>
+          </nav>
+
+          <div className="central-ajuda__title-wrapper">
+            <h1 className="central-ajuda__page-title">Central de Ajuda</h1>
+            <Badge
+              variant="primary"
+              size="sm"
+              className="central-ajuda__role-badge"
+            >
+              {PERFIS_LABELS[perfilAutenticado]}
+            </Badge>
+          </div>
+
+          <p className="central-ajuda__page-subtitle">
+            {SUBTITULOS_POR_PERFIL[perfilAutenticado] ||
+              'Orientações sobre matrícula, turmas virtuais, horários e dúvidas frequentes do estudante.'}
           </p>
         </div>
-      </footer>
+      </header>
+
+      {/* 2. Filter & Switcher Bar (padrão Minhas Disciplinas) */}
+      <div className="central-ajuda__filter-bar">
+        {/* Status segmented pills */}
+        <div
+          className="central-ajuda__status-pills"
+          role="tablist"
+          aria-label="Categorias de ajuda"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-todas"
+            aria-selected={categoriaAtiva === 'todas'}
+            className={`central-ajuda__pill-btn ${
+              categoriaAtiva === 'todas'
+                ? 'central-ajuda__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setCategoriaAtiva('todas')}
+          >
+            <HelpCircleIcon size={14} />
+            <span>Todas as dúvidas</span>
+          </button>
+
+          {CATEGORIAS_AJUDA.map((cat) => {
+            const isActive = categoriaAtiva === cat.id
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                id={`tab-${cat.id}`}
+                aria-selected={isActive}
+                className={`central-ajuda__pill-btn ${
+                  isActive ? 'central-ajuda__pill-btn--active' : ''
+                }`}
+                onClick={() => setCategoriaAtiva(cat.id)}
+              >
+                {obterIconeCategoria(cat.icone, 14)}
+                <span>{cat.nome}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Search input with live sensitivity */}
+        <div className="central-ajuda__search-box">
+          <SearchIcon className="central-ajuda__search-icon" size={16} />
+          <input
+            type="text"
+            className="central-ajuda__search-input"
+            placeholder="Pesquisar por assunto ou palavra-chave..."
+            value={termoBusca}
+            onChange={(e) => setTermoBusca(e.target.value)}
+            aria-label="Pesquisar por assunto ou palavra-chave"
+          />
+          {termoBusca && (
+            <button
+              type="button"
+              className="central-ajuda__search-clear"
+              onClick={handleLimparBusca}
+              title="Limpar busca"
+              aria-label="Limpar busca"
+            >
+              ×
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 3. Primary Workspace Grid (8-col Primary Track + 4-col Sidebar) */}
+      <div className="central-ajuda__workspace-grid">
+        {/* 8-col Primary Track */}
+        <section
+          className="central-ajuda__primary-track"
+          aria-label="Conteúdo da Central de Ajuda"
+        >
+          {/* Feedback de busca ativa */}
+          {termoBusca && (
+            <div className="central-ajuda__search-feedback" role="status">
+              <span>
+                Exibindo resultados para:{' '}
+                <strong>&ldquo;{termoBusca}&rdquo;</strong> ({totalResultados}{' '}
+                {totalResultados === 1 ? 'item' : 'itens'})
+              </span>
+              <button
+                type="button"
+                className="central-ajuda__search-feedback-clear"
+                onClick={handleLimparBusca}
+              >
+                Limpar busca
+              </button>
+            </div>
+          )}
+
+          {/* Guia de Uso (quando categoria específica está ativa) */}
+          {orientacaoAtiva && (
+            <article
+              className="central-ajuda__guide-card"
+              aria-label="Guia de uso da categoria"
+            >
+              <div className="central-ajuda__guide-header">
+                <span className="central-ajuda__guide-kicker">
+                  Guia Prático • {categoriaAtualObj?.nome} •{' '}
+                  {PERFIS_LABELS[perfilAutenticado]}
+                </span>
+                <h2 className="central-ajuda__guide-title">
+                  {orientacaoAtiva.titulo}
+                </h2>
+                <p className="central-ajuda__guide-summary">
+                  {orientacaoAtiva.resumo}
+                </p>
+              </div>
+
+              <div className="central-ajuda__guide-steps-wrapper">
+                <h3 className="central-ajuda__guide-steps-heading">
+                  Procedimento passo a passo:
+                </h3>
+                <ol className="central-ajuda__guide-steps">
+                  {orientacaoAtiva.passos.map((passo, idx) => (
+                    <li key={idx} className="central-ajuda__guide-step">
+                      <span
+                        className="central-ajuda__step-number"
+                        aria-hidden="true"
+                      >
+                        {idx + 1}
+                      </span>
+                      <span className="central-ajuda__step-text">{passo}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </article>
+          )}
+
+          {/* Toolbar de Ações (Contagem + Expandir/Recolher) */}
+          {totalFaqs > 0 && (
+            <div
+              className="central-ajuda__toolbar"
+              aria-label="Ações de visualização das dúvidas"
+            >
+              <div className="central-ajuda__toolbar-meta">
+                <span className="central-ajuda__toolbar-count">
+                  {totalFaqs}{' '}
+                  {totalFaqs === 1
+                    ? 'dúvida disponível'
+                    : 'dúvidas disponíveis'}
+                  {categoriaAtiva !== 'todas' && categoriaAtualObj
+                    ? ` em ${categoriaAtualObj.nome}`
+                    : ''}
+                </span>
+              </div>
+
+              <div className="central-ajuda__toolbar-actions">
+                <button
+                  type="button"
+                  className="central-ajuda__action-link"
+                  onClick={handleExpandirTodos}
+                >
+                  Expandir todos
+                </button>
+                <span className="central-ajuda__action-sep" aria-hidden="true">
+                  |
+                </span>
+                <button
+                  type="button"
+                  className="central-ajuda__action-link"
+                  onClick={handleRecolherTodos}
+                >
+                  Recolher todos
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Estado Vazio (quando não há resultados) */}
+          {totalResultados === 0 && (
+            <div className="central-ajuda__empty-state">
+              <div className="central-ajuda__empty-icon">
+                <SearchSlashIcon size={48} />
+              </div>
+              <h3 className="central-ajuda__empty-title">
+                Nenhum conteúdo encontrado
+              </h3>
+              <p className="central-ajuda__empty-desc">
+                Não encontramos dúvidas ou orientações para &ldquo;{termoBusca}
+                &rdquo;. Tente buscar por outro termo ou redefina os filtros de
+                busca.
+              </p>
+              <button
+                type="button"
+                className="central-ajuda__btn-reset"
+                onClick={handleResetFiltros}
+              >
+                Limpar filtros de busca
+              </button>
+            </div>
+          )}
+
+          {/* Lista de FAQs */}
+          {totalFaqs > 0 && (
+            <div className="central-ajuda__faq-section">
+              {/* Grupo 1: Dúvidas frequentes do perfil */}
+              {faqsPrioritarias.length > 0 && (
+                <div className="central-ajuda__faq-group">
+                  <div className="central-ajuda__faq-group-header">
+                    <h2 className="central-ajuda__faq-group-title">
+                      Dúvidas frequentes ({faqsPrioritarias.length})
+                    </h2>
+                  </div>
+                  <Accordion
+                    items={accordionItemsPrioritarias}
+                    openIds={openFaqIds}
+                    onToggle={handleToggleFaq}
+                  />
+                </div>
+              )}
+
+              {/* Grupo 2: Perguntas Gerais */}
+              {faqsGerais.length > 0 && (
+                <div className="central-ajuda__faq-group">
+                  <div className="central-ajuda__faq-group-header">
+                    <h2 className="central-ajuda__faq-group-title">
+                      Perguntas Gerais ({faqsGerais.length})
+                    </h2>
+                  </div>
+                  <Accordion
+                    items={accordionItemsGerais}
+                    openIds={openFaqIds}
+                    onToggle={handleToggleFaq}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* 4-col Secondary Track: Acesso Rápido + Plantão & Horários */}
+        <aside
+          className="central-ajuda__secondary-track"
+          aria-label="Canais de Atendimento e Plantão"
+        >
+          {/* Module 1: Acesso Rápido — Canais de Atendimento */}
+          <div className="central-ajuda__quick-access-card">
+            <div className="central-ajuda__module-header">
+              <div className="central-ajuda__icon-container central-ajuda__icon-container--sand">
+                <ZapOutlineIcon />
+              </div>
+              <h2 className="central-ajuda__module-title">
+                Canais de Atendimento
+              </h2>
+            </div>
+
+            <div className="central-ajuda__quick-action-tiles">
+              {CANAIS_ATENDIMENTO.map((canal) => (
+                <button
+                  key={canal.id}
+                  type="button"
+                  className="central-ajuda__tile-btn"
+                  onClick={() => setActiveCanalModal(canal)}
+                  title={`Abrir detalhes de contato: ${canal.nome}`}
+                >
+                  <div className="central-ajuda__tile-icon-wrapper">
+                    {obterIconeCanal(canal.icone)}
+                  </div>
+                  <div className="central-ajuda__tile-texts">
+                    <span className="central-ajuda__tile-title">
+                      {canal.nome}
+                    </span>
+                    <span className="central-ajuda__tile-sub">
+                      {canal.email}
+                    </span>
+                  </div>
+                  <span className="central-ajuda__tile-badge">
+                    {canal.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Module 2: Plantão e Horários (Blue Accent Card) */}
+          <div className="central-ajuda__recent-notices-card">
+            <div className="central-ajuda__notices-header">
+              <div className="central-ajuda__notices-title-group">
+                <div className="central-ajuda__icon-container central-ajuda__icon-container--white">
+                  <ClockSolidIcon />
+                </div>
+                <h2 className="central-ajuda__notices-title">
+                  Plantão & Prazos
+                </h2>
+              </div>
+            </div>
+
+            <div className="central-ajuda__notices-list">
+              {PLANTOES_INFORMATIVOS.map((plantao) => (
+                <button
+                  key={plantao.id}
+                  type="button"
+                  className="central-ajuda__notice-item-btn"
+                  onClick={() => setActivePlantaoModal(plantao)}
+                  title="Clique para ver informações completas do plantão"
+                >
+                  <div className="central-ajuda__notice-item-top">
+                    <span className="central-ajuda__notice-course">
+                      {plantao.tipo}
+                    </span>
+                    <span className="central-ajuda__notice-time">
+                      {plantao.periodo}
+                    </span>
+                  </div>
+                  <h3 className="central-ajuda__notice-item-title">
+                    {plantao.titulo}
+                  </h3>
+                  <p className="central-ajuda__notice-item-desc">
+                    {plantao.descricao}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      {/* Modal de Canal de Atendimento */}
+      {activeCanalModal && (
+        <div
+          className="central-ajuda__modal-overlay"
+          onClick={() => setActiveCanalModal(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="central-ajuda__modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="central-ajuda__modal-header">
+              <div>
+                <span className="central-ajuda__modal-badge">
+                  {activeCanalModal.badge}
+                </span>
+                <h3 className="central-ajuda__modal-title">
+                  {activeCanalModal.nome}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="central-ajuda__modal-close"
+                onClick={() => setActiveCanalModal(null)}
+                aria-label="Fechar modal"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="central-ajuda__modal-body">
+              <p>{activeCanalModal.descricao}</p>
+
+              <div className="central-ajuda__modal-info-list">
+                <div className="central-ajuda__modal-info-item">
+                  <strong>E-mail oficial:</strong>{' '}
+                  <a
+                    href={`mailto:${activeCanalModal.email}`}
+                    className="central-ajuda__modal-link"
+                  >
+                    {activeCanalModal.email}
+                  </a>
+                </div>
+                <div className="central-ajuda__modal-info-item">
+                  <strong>Telefone:</strong> {activeCanalModal.telefone}
+                </div>
+                <div className="central-ajuda__modal-info-item">
+                  <strong>Local presencial:</strong> {activeCanalModal.local}
+                </div>
+                <div className="central-ajuda__modal-info-item">
+                  <strong>Horário de expediente:</strong>{' '}
+                  {activeCanalModal.horario}
+                </div>
+              </div>
+
+              <div className="central-ajuda__modal-note">
+                Dica: mencione seu nome e matrícula institucional ao entrar em
+                contato para agilizar seu atendimento.
+              </div>
+            </div>
+
+            <div className="central-ajuda__modal-footer">
+              <button
+                type="button"
+                className="central-ajuda__modal-btn-secondary"
+                onClick={() => setActiveCanalModal(null)}
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                className="central-ajuda__modal-btn-primary"
+                onClick={() => {
+                  handleCopiarEmail(
+                    activeCanalModal.email,
+                    activeCanalModal.nome
+                  )
+                  setActiveCanalModal(null)
+                }}
+              >
+                Copiar e-mail
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Plantão & Prazos */}
+      {activePlantaoModal && (
+        <div
+          className="central-ajuda__modal-overlay"
+          onClick={() => setActivePlantaoModal(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="central-ajuda__modal-content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="central-ajuda__modal-header">
+              <div>
+                <span className="central-ajuda__modal-badge">
+                  {activePlantaoModal.tipo} • {activePlantaoModal.localizacao}
+                </span>
+                <h3 className="central-ajuda__modal-title">
+                  {activePlantaoModal.titulo}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="central-ajuda__modal-close"
+                onClick={() => setActivePlantaoModal(null)}
+                aria-label="Fechar modal"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="central-ajuda__modal-body">
+              <p>{activePlantaoModal.descricao}</p>
+              <div className="central-ajuda__modal-quick-info">
+                <strong>Orientações regimentais:</strong>{' '}
+                {activePlantaoModal.detalhes}
+              </div>
+            </div>
+
+            <div className="central-ajuda__modal-footer">
+              <button
+                type="button"
+                className="central-ajuda__modal-btn-primary"
+                onClick={() => {
+                  setActivePlantaoModal(null)
+                  showToast('Informações confirmadas!')
+                }}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
