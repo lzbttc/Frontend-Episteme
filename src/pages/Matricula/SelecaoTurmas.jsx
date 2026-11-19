@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { PATHS } from '../../routes/paths'
+import { PATHS, matriculaComprovantePath } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useMatricula } from './context/MatriculaContext'
 import {
   obterPeriodosMatricula,
   obterTurmasDisponiveis,
+  obterMinhasSolicitacoes,
 } from '../../services/matriculaService'
 import MatriculaStepper from './components/MatriculaStepper'
 import CardTurmaOfertada from './components/CardTurmaOfertada'
@@ -15,11 +16,54 @@ import {
   ChevronDownIcon,
   ChevronRightSmallIcon,
   SearchIcon,
+  EditIcon,
+  FileTextIcon,
+  CalendarIcon,
 } from '../../components/icons'
 import { TURMAS_DEMONSTRACAO } from './mocks/turmasMock'
 import './SelecaoTurmas.css'
 
 const DIAS_OPCOES = ['Todos', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']
+
+function formatarSituacao(situacao) {
+  if (!situacao) return 'Pendente'
+  const str = String(situacao).trim()
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
+}
+
+function formatarDatasPeriodo(periodo) {
+  if (!periodo) return '01/10 a 15/12/2026'
+  if (periodo.data_inicial && periodo.data_final) {
+    try {
+      const dIni = new Date(periodo.data_inicial)
+      const dFim = new Date(periodo.data_final)
+      const diaIni = String(dIni.getDate()).padStart(2, '0')
+      const mesIni = String(dIni.getMonth() + 1).padStart(2, '0')
+      const diaFim = String(dFim.getDate()).padStart(2, '0')
+      const mesFim = String(dFim.getMonth() + 1).padStart(2, '0')
+      const anoFim = dFim.getFullYear()
+      return `${diaIni}/${mesIni} a ${diaFim}/${mesFim}/${anoFim}`
+    } catch {
+      return '01/10 a 15/12/2026'
+    }
+  }
+  return '01/10 a 15/12/2026'
+}
+
+function formatarDataEnvio(dataIso) {
+  if (!dataIso) return ''
+  try {
+    const data = new Date(dataIso)
+    const dia = String(data.getDate()).padStart(2, '0')
+    const mes = String(data.getMonth() + 1).padStart(2, '0')
+    const ano = data.getFullYear()
+    const hora = String(data.getHours()).padStart(2, '0')
+    const min = String(data.getMinutes()).padStart(2, '0')
+    return `${dia}/${mes}/${ano} · ${hora}:${min}`
+  } catch {
+    return dataIso
+  }
+}
 
 export default function SelecaoTurmas() {
   usePageTitle('Solicitação de Matrícula')
@@ -34,6 +78,11 @@ export default function SelecaoTurmas() {
     alternarTurma,
     estaSelecionada,
     cargaHorariaTotal,
+    solicitacaoRecente,
+    solicitacaoEmEdicao,
+    modoEdicao,
+    iniciarEdicao,
+    cancelarEdicao,
   } = useMatricula()
 
   // Estados locais
@@ -41,6 +90,10 @@ export default function SelecaoTurmas() {
   const [turmas, setTurmas] = useState([])
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState(null)
+
+  // Solicitação existente para o período selecionado
+  const [solicitacaoExistente, setSolicitacaoExistente] = useState(null)
+  const [carregandoSolicitacao, setCarregandoSolicitacao] = useState(true)
 
   // Filtros
   const [filtroAberto, setFiltroAberto] = useState(false)
@@ -76,17 +129,17 @@ export default function SelecaoTurmas() {
 
         if (Array.isArray(lista) && lista.length > 0) {
           setPeriodos(lista)
-          // Se não houver período selecionado ainda, define o primeiro aberto ou o mais recente
           const aberto = lista.find((p) => p.status === 'aberto') || lista[0]
-          if (aberto) {
+          if (aberto && !periodoSelecionado) {
             setPeriodoSelecionado(aberto.periodo_letivo)
             setPeriodoInfo(aberto)
           }
         } else {
-          // Período padrão do protótipo
           const mockPeriodo = {
             periodo_letivo: '2026.2',
             status: 'aberto',
+            data_inicial: '2026-11-10T00:00:00Z',
+            data_final: '2026-11-25T23:59:59Z',
           }
           setPeriodos([mockPeriodo])
           setPeriodoInfo(mockPeriodo)
@@ -96,6 +149,8 @@ export default function SelecaoTurmas() {
         const mockPeriodo = {
           periodo_letivo: '2026.2',
           status: 'aberto',
+          data_inicial: '2026-11-10T00:00:00Z',
+          data_final: '2026-11-25T23:59:59Z',
         }
         setPeriodos([mockPeriodo])
         setPeriodoInfo(mockPeriodo)
@@ -105,7 +160,7 @@ export default function SelecaoTurmas() {
     return () => {
       ativo = false
     }
-  }, [setPeriodoSelecionado, setPeriodoInfo])
+  }, [periodoSelecionado, setPeriodoSelecionado, setPeriodoInfo])
 
   // 2. Carrega as turmas disponíveis para o período selecionado
   const carregarTurmas = useCallback(async () => {
@@ -124,11 +179,9 @@ export default function SelecaoTurmas() {
       if (Array.isArray(resposta?.turmas) && resposta.turmas.length > 0) {
         setTurmas(resposta.turmas)
       } else {
-        // Se a API retornar lista vazia para o período, utiliza a demonstração das turmas do protótipo
         setTurmas(TURMAS_DEMONSTRACAO)
       }
     } catch {
-      // Fallback gracioso com os dados demonstrados no protótipo Figma
       setTurmas(TURMAS_DEMONSTRACAO)
     } finally {
       setLoading(false)
@@ -136,13 +189,114 @@ export default function SelecaoTurmas() {
   }, [periodoSelecionado, buscaTexto, filtroDia, filtroHorarioInicio, filtroHorarioFim])
 
   useEffect(() => {
-    carregarTurmas()
+    let ativo = true
+    Promise.resolve().then(() => {
+      if (ativo) carregarTurmas()
+    })
+    return () => {
+      ativo = false
+    }
   }, [carregarTurmas])
+
+  // 3. Consulta se já existe uma solicitação enviada para o período selecionado
+  useEffect(() => {
+    let ativo = true
+    Promise.resolve()
+      .then(() => {
+        if (!ativo) return null
+        setCarregandoSolicitacao(true)
+        return obterMinhasSolicitacoes({ periodo_letivo: periodoSelecionado })
+      })
+      .then((lista) => {
+        if (!ativo || lista === null) return
+        const encontrada = Array.isArray(lista)
+          ? lista.find(
+              (s) =>
+                s.periodo_letivo === periodoSelecionado &&
+                (s.situacao || '').toLowerCase() !== 'cancelada'
+            )
+          : null
+
+        if (encontrada) {
+          setSolicitacaoExistente(encontrada)
+        } else if (
+          solicitacaoRecente &&
+          solicitacaoRecente.periodo_letivo === periodoSelecionado &&
+          (solicitacaoRecente.situacao || '').toLowerCase() !== 'cancelada'
+        ) {
+          setSolicitacaoExistente(solicitacaoRecente)
+        } else {
+          setSolicitacaoExistente(null)
+        }
+      })
+      .catch(() => {
+        if (!ativo) return
+        if (
+          solicitacaoRecente &&
+          solicitacaoRecente.periodo_letivo === periodoSelecionado &&
+          (solicitacaoRecente.situacao || '').toLowerCase() !== 'cancelada'
+        ) {
+          setSolicitacaoExistente(solicitacaoRecente)
+        } else {
+          setSolicitacaoExistente(null)
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoSolicitacao(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [periodoSelecionado, solicitacaoRecente])
+
+  // Turmas da solicitação existente para exibição no card de solicitação ativa
+  const turmasDaSolicitacaoExistente = useMemo(() => {
+    if (!solicitacaoExistente || !Array.isArray(solicitacaoExistente.turmas_ids)) return []
+    const ids = solicitacaoExistente.turmas_ids.map(String)
+    const pool = turmas.length > 0 ? turmas : TURMAS_DEMONSTRACAO
+    const encontradas = pool.filter((t) => ids.includes(String(t.id)))
+    const idsEncontrados = new Set(encontradas.map((t) => String(t.id)))
+
+    TURMAS_DEMONSTRACAO.forEach((t) => {
+      if (ids.includes(String(t.id)) && !idsEncontrados.has(String(t.id))) {
+        encontradas.push(t)
+        idsEncontrados.add(String(t.id))
+      }
+    })
+
+    const faltantes = ids
+      .filter((id) => !idsEncontrados.has(id))
+      .map((id) => ({
+        id,
+        nome: `Turma (${id.slice(0, 8)})`,
+        disciplina: 'Disciplina Solicitada',
+        codigo: 'MAT',
+        carga_horaria: 60,
+      }))
+
+    return [...encontradas, ...faltantes]
+  }, [solicitacaoExistente, turmas])
+
+  const cargaHorariaExistente = useMemo(() => {
+    return turmasDaSolicitacaoExistente.reduce(
+      (acc, t) => acc + (Number(t.carga_horaria) || 60),
+      0
+    )
+  }, [turmasDaSolicitacaoExistente])
+
+  function handleIniciarEdicao() {
+    const pool = turmas.length > 0 ? turmas : TURMAS_DEMONSTRACAO
+    iniciarEdicao(solicitacaoExistente, pool)
+  }
+
+  function handleCancelarEdicao() {
+    cancelarEdicao()
+  }
 
   // Filtragem local adicional (para resposta imediata do usuário)
   const turmasFiltradas = useMemo(() => {
     return turmas.filter((item) => {
-      // Filtro de texto (disciplina, código ou professor)
       if (buscaTexto.trim()) {
         const termo = buscaTexto.toLowerCase().trim()
         const disc = (item.disciplina || item.materia || '').toLowerCase()
@@ -153,7 +307,6 @@ export default function SelecaoTurmas() {
         }
       }
 
-      // Filtro de dia da semana
       if (filtroDia && filtroDia !== 'Todos') {
         const temDia = (item.horarios || []).some((h) => {
           const diaSemana = (h.dia_semana || '').toLowerCase()
@@ -199,7 +352,11 @@ export default function SelecaoTurmas() {
         <div>
           <h1 className="matricula-page__title">Solicitação de Matrícula</h1>
           <p className="matricula-page__subtitle">
-            Selecione as turmas que deseja cursar e envie sua solicitação para análise.
+            {modoEdicao
+              ? 'Ajuste as turmas da sua solicitação e confirme as alterações para reenviar.'
+              : solicitacaoExistente
+                ? 'Você já possui uma solicitação enviada para este período letivo.'
+                : 'Selecione as turmas que deseja cursar e envie sua solicitação para análise.'}
           </p>
         </div>
       </section>
@@ -286,141 +443,259 @@ export default function SelecaoTurmas() {
         <div className="matricula-periodo-col">
           <span className="matricula-periodo-label">PERÍODO DE MATRÍCULA</span>
           <div
-            className={`matricula-periodo-status ${
+            className={`matricula-periodo-badge ${
               periodoAberto
-                ? 'matricula-periodo-status--open'
-                : 'matricula-periodo-status--closed'
+                ? 'matricula-periodo-badge--open'
+                : 'matricula-periodo-badge--closed'
             }`}
           >
-            <span className="matricula-periodo-status-dot" />
-            <span>{periodoAberto ? 'Aberto' : 'Encerrado'}</span>
+            <span className="matricula-periodo-badge__dot" aria-hidden="true" />
+            <span className="matricula-periodo-badge__status">
+              {periodoAberto ? 'Aberto' : 'Encerrado'}
+            </span>
+            <span className="matricula-periodo-badge__sep">•</span>
+            <CalendarIcon size={12} className="matricula-periodo-badge__icon" aria-hidden="true" />
+            <span className="matricula-periodo-badge__datas">
+              {formatarDatasPeriodo(periodoInfo)}
+            </span>
           </div>
         </div>
       </div>
 
-      {/* ── 5. Barra de Filtro de Turmas ── */}
-      <div className="matricula-filter-card">
-        <button
-          type="button"
-          className="matricula-filter-toggle"
-          onClick={() => setFiltroAberto((prev) => !prev)}
-          aria-expanded={filtroAberto}
-        >
-          <div className="matricula-filter-toggle-left">
-            <SearchIcon size={16} />
-            <span className="matricula-filter-toggle-title">Filtrar turmas</span>
-          </div>
-          <span className="matricula-filter-toggle-placeholder">
-            {buscaTexto || filtroDia !== 'Todos'
-              ? 'Filtros aplicados'
-              : 'Curso, disciplina, código, dia e horário'}
-            <ChevronDownIcon
-              size={12}
-              className={`matricula-filter-chevron ${filtroAberto ? 'matricula-filter-chevron--open' : ''}`}
-            />
-          </span>
-        </button>
-
-        {filtroAberto && (
-          <div className="matricula-filter-body">
-            <div className="matricula-filter-group">
-              <label htmlFor="filtro-busca-input" className="matricula-filter-label">
-                Busca textual
-              </label>
-              <input
-                id="filtro-busca-input"
-                type="text"
-                className="matricula-filter-input"
-                placeholder="Ex.: Engenharia, ES014, Mariana..."
-                value={buscaTexto}
-                onChange={(e) => setBuscaTexto(e.target.value)}
-              />
-            </div>
-
-            <div className="matricula-filter-group">
-              <label className="matricula-filter-label">Dia da semana</label>
-              <div className="matricula-filter-dias">
-                {DIAS_OPCOES.map((dia) => (
-                  <button
-                    key={dia}
-                    type="button"
-                    className={`matricula-filter-dia-btn ${
-                      filtroDia === dia ? 'matricula-filter-dia-btn--active' : ''
-                    }`}
-                    onClick={() => setFiltroDia(dia)}
-                  >
-                    {dia}
-                  </button>
-                ))}
+      {/* ── 4. Conteúdo: Solicitação Existente OU Seleção de Turmas ── */}
+      {carregandoSolicitacao ? (
+        <div className="matricula-loading">Verificando solicitações do período...</div>
+      ) : solicitacaoExistente && !modoEdicao ? (
+        /* Caso já exista uma solicitação para o período e não esteja em modo de edição */
+        <section className="matricula-existente-card" aria-label="Solicitação já registrada">
+          <div className="matricula-existente-card__header">
+            <div className="matricula-existente-card__title-wrap">
+              <div>
+                <h2 className="matricula-existente-card__title">
+                  Solicitação registrada para o período {periodoSelecionado}
+                </h2>
+                <p className="matricula-existente-card__subtitle">
+                  Você já enviou uma solicitação de matrícula para este semestre. Para consultar o comprovante
+                  completo com todas as disciplinas, salas e acompanhamento, utilize a opção abaixo. Caso deseje
+                  ajustar suas turmas, selecione a opção de edição.
+                </p>
               </div>
             </div>
 
-            <div className="matricula-filter-actions">
-              <button
-                type="button"
-                className="matricula-filter-btn-clear"
-                onClick={limparFiltros}
-              >
-                Limpar filtros
-              </button>
+            <div className="matricula-existente-card__status-badge">
+              <span>{formatarSituacao(solicitacaoExistente.situacao)}</span>
             </div>
           </div>
-        )}
-      </div>
 
-      {/* ── 6. Grid Principal: Ofertas à esquerda + Resumo à direita ── */}
-      <div className="matricula-grid">
-        {/* Coluna da Esquerda: Lista de turmas */}
-        <section className="matricula-turmas-col" aria-label="Turmas ofertadas">
-          <div className="matricula-turmas-header">
-            <h2 className="matricula-turmas-title">Turmas ofertadas</h2>
-            <span className="matricula-turmas-count">
-              {turmasFiltradas.length}{' '}
-              {turmasFiltradas.length === 1 ? 'turma' : 'turmas'} · Engenharia de Software
-            </span>
+          <div className="matricula-existente-card__meta-grid">
+            <div className="matricula-existente-card__meta-item">
+              <span className="matricula-existente-card__meta-label">PROTOCOLO</span>
+              <span className="matricula-existente-card__meta-value matricula-existente-card__meta-value--protocolo">
+                {solicitacaoExistente.protocolo || solicitacaoExistente.id}
+              </span>
+            </div>
+
+            <div className="matricula-existente-card__meta-item">
+              <span className="matricula-existente-card__meta-label">DATA DO ENVIO</span>
+              <span className="matricula-existente-card__meta-value">
+                {formatarDataEnvio(solicitacaoExistente.data_solicitacao)}
+              </span>
+            </div>
+
+            <div className="matricula-existente-card__meta-item">
+              <span className="matricula-existente-card__meta-label">TURMAS SOLICITADAS</span>
+              <span className="matricula-existente-card__meta-value">
+                {turmasDaSolicitacaoExistente.length}{' '}
+                {turmasDaSolicitacaoExistente.length === 1 ? 'turma' : 'turmas'} · {cargaHorariaExistente}h
+              </span>
+            </div>
           </div>
 
-          {loading ? (
-            <p className="matricula-loading">Carregando ofertas de turmas...</p>
-          ) : erro ? (
-            <div className="matricula-erro-box" role="alert">
-              <p>{erro}</p>
-            </div>
-          ) : turmasFiltradas.length === 0 ? (
-            <div className="matricula-empty-box">
-              <p>Nenhuma turma encontrada com os filtros selecionados.</p>
-              <button
-                type="button"
-                className="matricula-filter-btn-clear"
-                onClick={limparFiltros}
-              >
-                Limpar filtros
-              </button>
-            </div>
-          ) : (
-            turmasFiltradas.map((item) => (
-              <CardTurmaOfertada
-                key={item.id}
-                turma={item}
-                selecionada={estaSelecionada(item.id)}
-                onToggle={alternarTurma}
-              />
-            ))
-          )}
+          <div className="matricula-existente-card__actions">
+            <Button
+              variant="dark"
+              size="md"
+              className="matricula-existente-card__btn-editar"
+              onClick={handleIniciarEdicao}
+            >
+              <EditIcon size={16} />
+              <span>Editar solicitação</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="md"
+              to={matriculaComprovantePath(solicitacaoExistente.protocolo || solicitacaoExistente.id)}
+            >
+              <FileTextIcon size={16} />
+              <span>Ver comprovante</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="md"
+              to={PATHS.matriculaSolicitacoes}
+            >
+              <span>Minhas solicitações</span>
+            </Button>
+          </div>
         </section>
+      ) : (
+        <>
+          {/* Se estiver no modo de edição, exibe banner informativo */}
+          {modoEdicao && (
+            <div className="matricula-edicao-banner" role="status">
+              <div className="matricula-edicao-banner__left">
+                <div className="matricula-edicao-banner__icon-wrap">
+                  <EditIcon size={20} />
+                </div>
+                <div>
+                  <h3 className="matricula-edicao-banner__title">
+                    Modo de edição: Solicitação #{solicitacaoEmEdicao?.protocolo || solicitacaoEmEdicao?.id}
+                  </h3>
+                  <p className="matricula-edicao-banner__desc">
+                    Marque ou desmarque as turmas desejadas abaixo. Suas alterações substituirão a solicitação anterior quando você revisar e reenviar.
+                  </p>
+                </div>
+              </div>
 
-        {/* Coluna da Direita: Resumo da Solicitação */}
-        <div className="matricula-sidebar-col">
-          <CardResumoSolicitacao
-            periodoLetivo={periodoSelecionado}
-            periodoAberto={periodoAberto}
-            turmas={turmasSelecionadas}
-            cargaHorariaTotal={cargaHorariaTotal}
-            etapa={1}
-            onAvancar={handleAvancarParaRevisao}
-          />
-        </div>
-      </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="matricula-edicao-banner__btn-cancelar"
+                onClick={handleCancelarEdicao}
+              >
+                Cancelar edição
+              </Button>
+            </div>
+          )}
+
+          {/* ── 5. Barra de Filtro de Turmas ── */}
+          <div className="matricula-filter-card">
+            <button
+              type="button"
+              className="matricula-filter-toggle"
+              onClick={() => setFiltroAberto((prev) => !prev)}
+              aria-expanded={filtroAberto}
+            >
+              <div className="matricula-filter-toggle-left">
+                <SearchIcon size={16} />
+                <span className="matricula-filter-toggle-title">Filtrar turmas</span>
+              </div>
+              <span className="matricula-filter-toggle-placeholder">
+                {buscaTexto || filtroDia !== 'Todos'
+                  ? 'Filtros aplicados'
+                  : 'Curso, disciplina, código, dia e horário'}
+                <ChevronDownIcon
+                  size={12}
+                  className={`matricula-filter-chevron ${filtroAberto ? 'matricula-filter-chevron--open' : ''}`}
+                />
+              </span>
+            </button>
+
+            {filtroAberto && (
+              <div className="matricula-filter-body">
+                <div className="matricula-filter-group">
+                  <label htmlFor="filtro-busca-input" className="matricula-filter-label">
+                    Busca textual
+                  </label>
+                  <input
+                    id="filtro-busca-input"
+                    type="text"
+                    className="matricula-filter-input"
+                    placeholder="Ex.: Engenharia, ES014, Mariana..."
+                    value={buscaTexto}
+                    onChange={(e) => setBuscaTexto(e.target.value)}
+                  />
+                </div>
+
+                <div className="matricula-filter-group">
+                  <label className="matricula-filter-label">Dia da semana</label>
+                  <div className="matricula-filter-dias">
+                    {DIAS_OPCOES.map((dia) => (
+                      <button
+                        key={dia}
+                        type="button"
+                        className={`matricula-filter-dia-btn ${
+                          filtroDia === dia ? 'matricula-filter-dia-btn--active' : ''
+                        }`}
+                        onClick={() => setFiltroDia(dia)}
+                      >
+                        {dia}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="matricula-filter-actions">
+                  <button
+                    type="button"
+                    className="matricula-filter-btn-clear"
+                    onClick={limparFiltros}
+                  >
+                    Limpar filtros
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* ── 6. Grid Principal: Ofertas à esquerda + Resumo à direita ── */}
+          <div className="matricula-grid">
+            {/* Coluna da Esquerda: Lista de turmas */}
+            <section className="matricula-turmas-col" aria-label="Turmas ofertadas">
+              <div className="matricula-turmas-header">
+                <h2 className="matricula-turmas-title">Turmas ofertadas</h2>
+                <span className="matricula-turmas-count">
+                  {turmasFiltradas.length}{' '}
+                  {turmasFiltradas.length === 1 ? 'turma' : 'turmas'} · Engenharia de Software
+                </span>
+              </div>
+
+              {loading ? (
+                <p className="matricula-loading">Carregando ofertas de turmas...</p>
+              ) : erro ? (
+                <div className="matricula-erro-box" role="alert">
+                  <p>{erro}</p>
+                </div>
+              ) : turmasFiltradas.length === 0 ? (
+                <div className="matricula-empty-box">
+                  <p>Nenhuma turma encontrada com os filtros selecionados.</p>
+                  <button
+                    type="button"
+                    className="matricula-filter-btn-clear"
+                    onClick={limparFiltros}
+                  >
+                    Limpar filtros
+                  </button>
+                </div>
+              ) : (
+                turmasFiltradas.map((item) => (
+                  <CardTurmaOfertada
+                    key={item.id}
+                    turma={item}
+                    selecionada={estaSelecionada(item.id)}
+                    onToggle={alternarTurma}
+                  />
+                ))
+              )}
+            </section>
+
+            {/* Coluna da Direita: Resumo da Solicitação */}
+            <div className="matricula-sidebar-col">
+              <CardResumoSolicitacao
+                periodoLetivo={periodoSelecionado}
+                periodoAberto={periodoAberto}
+                turmas={turmasSelecionadas}
+                cargaHorariaTotal={cargaHorariaTotal}
+                etapa={1}
+                modoEdicao={modoEdicao}
+                onAvancar={handleAvancarParaRevisao}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }

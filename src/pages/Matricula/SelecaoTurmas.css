@@ -100,34 +100,35 @@
 .matricula-periodo-label {
   font-size: 0.6875rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text-secondary, #71717a);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 
 .matricula-periodo-select-wrap {
   position: relative;
+  flex-shrink: 0;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  background-color: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: var(--radius-sm, 8px);
-  padding: 0.45rem 1rem;
-  min-width: 130px;
-  box-shadow: var(--shadow-sm);
+  padding: 0 10px;
+  background-color: var(--color-primary, #3b82f6);
+  color: var(--color-surface, #ffffff);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  border: none;
   cursor: pointer;
-  transition:
-    background-color var(--duration-base, 200ms) var(--ease-standard, ease),
-    border-color var(--duration-base, 200ms) var(--ease-standard, ease),
-    box-shadow var(--duration-base, 200ms) var(--ease-standard, ease);
   user-select: none;
+  transition: opacity var(--duration-fast, 150ms) ease;
 }
 
 .matricula-periodo-select-wrap:hover {
-  background-color: var(--color-surface-soft, #f5f2ea);
-  border-color: var(--color-border);
+  background-color: var(--color-primary, #3b82f6);
+  opacity: 0.9;
 }
 
 .matricula-periodo-select-wrap:focus-visible {
@@ -136,15 +137,14 @@
 }
 
 .matricula-periodo-select-wrap--open {
-  background-color: var(--color-surface-soft, #f5f2ea);
-  border-color: var(--color-primary);
+  background-color: var(--color-primary-dark, #1d4ed8);
 }
 
 .matricula-periodo-select-value {
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--color-text, #090d16);
-  line-height: 1.2;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-surface, #ffffff);
+  line-height: 1;
 }
 
 .matricula-periodo-shortcut {
@@ -153,17 +153,15 @@
   justify-content: center;
   background: transparent;
   border: none;
-  padding: 2px;
-  margin-left: 0.25rem;
+  padding: 0;
+  margin-left: 4px;
   cursor: pointer;
-  color: var(--color-text-secondary, #71717a);
-  transition:
-    transform var(--duration-base, 200ms) var(--ease-standard, ease),
-    color var(--duration-base, 200ms) var(--ease-standard, ease);
+  color: var(--color-surface, #ffffff);
+  transition: transform var(--duration-base, 200ms) ease;
 }
 
 .matricula-periodo-select-wrap:hover .matricula-periodo-shortcut {
-  color: var(--color-text, #090d16);
+  color: var(--color-surface, #ffffff);
 }
 
 /* Floating dropdown menu idêntico ao layout e animação do header__dropdown */
@@ -229,31 +227,64 @@
   background-color: rgba(59, 130, 246, 0.14);
 }
 
-.matricula-periodo-status {
+.matricula-periodo-badge {
+  flex-shrink: 0;
+  height: 24px;
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 9999px;
-  font-size: 0.8125rem;
+  gap: 7px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background-color: var(--color-success, #16a34a);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.matricula-periodo-badge--open {
+  background-color: var(--color-success, #16a34a);
+  color: #ffffff;
+}
+
+.matricula-periodo-badge--closed {
+  background-color: var(--color-text-secondary, #71717a);
+  color: #ffffff;
+}
+
+.matricula-periodo-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.matricula-periodo-badge__status {
+  color: #ffffff;
   font-weight: 600;
 }
 
-.matricula-periodo-status--open {
-  background-color: #f0fdf4;
-  color: #166534;
+.matricula-periodo-badge__sep {
+  color: #ffffff;
+  opacity: 0.7;
+  font-size: 11px;
 }
 
-.matricula-periodo-status--closed {
-  background-color: #fef2f2;
-  color: #991b1b;
+.matricula-periodo-badge__icon {
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.matricula-periodo-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: currentColor;
+.matricula-periodo-badge__datas {
+  color: #ffffff;
+  font-weight: 600;
 }
 
 /* 5. Barra de Filtro de Turmas */
@@ -469,4 +500,193 @@
   .resumo-solicitacao {
     position: static;
   }
+}
+
+/* ── Card de Solicitação Existente ── */
+.matricula-existente-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.matricula-existente-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.matricula-existente-card__title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex: 1;
+  min-width: 280px;
+}
+
+.matricula-existente-card__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-text, #090d16);
+  margin: 0 0 0.35rem 0;
+  letter-spacing: -0.01em;
+}
+
+.matricula-existente-card__subtitle {
+  font-size: 0.9rem;
+  color: var(--color-text-secondary, #71717a);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.matricula-existente-card__status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  color: var(--color-text, #090d16);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.matricula-existente-card__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+  text-align: center;
+  gap: 1.25rem;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.matricula-existente-card__meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.matricula-existente-card__meta-item:not(:last-child) {
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.matricula-existente-card__meta-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--color-text-secondary, #71717a);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.matricula-existente-card__meta-value {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text, #090d16);
+}
+
+.matricula-existente-card__meta-value--protocolo {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text, #090d16);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+  .matricula-existente-card__meta-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .matricula-existente-card__meta-item:not(:last-child) {
+    border-right: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    padding-bottom: 0.75rem;
+  }
+}
+
+.matricula-existente-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0;
+}
+
+.matricula-existente-card__btn-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Banner de Modo de Edição ── */
+.matricula-edicao-banner {
+  background-color: var(--color-surface-soft, #f5f2ea);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.matricula-edicao-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 280px;
+}
+
+.matricula-edicao-banner__icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--color-primary, #3b82f6);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.matricula-edicao-banner__title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text, #090d16);
+  margin: 0 0 0.2rem 0;
+}
+
+.matricula-edicao-banner__desc {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary, #71717a);
+  margin: 0;
+  line-height: 1.4;
+}
+
+.matricula-edicao-banner__btn-cancelar {
+  background-color: var(--color-surface, #ffffff) !important;
+  border-color: var(--color-border, #e2e8f0) !important;
+  color: var(--color-text, #090d16) !important;
+  flex-shrink: 0;
+}
+
+.matricula-edicao-banner__btn-cancelar:hover {
+  background-color: var(--color-background, #f8fafc) !important;
 }
