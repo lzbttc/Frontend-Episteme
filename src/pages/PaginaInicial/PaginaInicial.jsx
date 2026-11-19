@@ -142,50 +142,36 @@ function PaginaInicial() {
           }
           className="pagina-inicial__disciplines-header"
         />
-
-        <div className="pagina-inicial__disciplines-grid">
-          <article className="pagina-inicial__discipline-slot pagina-inicial__discipline-slot--empty">
-            <p className="pagina-inicial__empty-text">
-              Nenhuma disciplina em andamento encontrada.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              to={PATHS.minhasDisciplinas}
-              className="pagina-inicial__browse-btn"
-            >
-              Explorar Minhas Disciplinas
-            </Button>
-          </article>
-        </div>
       </section>
 
-      {/* 3. Middle Section: Next Event + Quick Actions */}
+      {/* 3. Compromissos & Acesso Rápido (2-Column Grid) */}
       <div className="pagina-inicial__two-col">
-        {/* Next Event Card */}
-        <section className="pagina-inicial__event-card">
+        {/* Left Column: Próximos compromissos (7 cols) */}
+        <section className="pagina-inicial__section pagina-inicial__col-left pagina-inicial__compromissos-card">
           <SectionHeading
             icon={
-              <div className="pagina-inicial__event-icon-tile">
+              <div className="pagina-inicial__compromissos-icon-tile">
                 <CalendarIcon size={20} />
               </div>
             }
-            title="Próximo evento"
-            subtitle="Aulas, provas e entregas de trabalhos"
-            className="pagina-inicial__event-header"
+            title="Próximos compromissos"
+            subtitle="Atividades avaliativas e sessões presenciais"
+            action={
+              <Button variant="ghost-light" size="sm" to={PATHS.emBreve}>
+                <span>Ver agenda</span>
+                <ArrowRightIcon size={12} className="arrow-shift" />
+              </Button>
+            }
+            className="pagina-inicial__compromissos-header"
           />
 
-          {event ? (
-            <EventCard event={event} />
-          ) : (
-            <div className="pagina-inicial__empty-event">
-              <p>Nenhum compromisso agendado para os próximos dias.</p>
-            </div>
-          )}
+          <div className="pagina-inicial__events-list">
+            {event && <EventCard event={event} />}
+          </div>
         </section>
 
-        {/* Quick Actions Card */}
-        <section className="pagina-inicial__quick-actions-card">
+        {/* Right Column: Acesso rápido (5 cols) */}
+        <section className="pagina-inicial__section pagina-inicial__col-right pagina-inicial__acesso-rapido-card">
           <SectionHeading
             icon={
               <div className="pagina-inicial__acesso-rapido-icon-tile">
