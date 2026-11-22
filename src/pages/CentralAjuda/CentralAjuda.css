@@ -808,23 +808,20 @@
   font-size: 0.6875rem;
   font-weight: 600;
   background-color: var(--color-surface);
-  color: var(--color-primary-dark);
+  color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
   flex-shrink: 0;
 }
 
-/* Module 2: Plantão e Horários (Blue Accent Card) */
+/* Module 2: Plantão e Horários (Card branco padrão) */
 .central-ajuda__recent-notices-card {
-  background: linear-gradient(
-    135deg,
-    var(--color-primary-dark) 0%,
-    var(--color-primary-dark) 100%
-  );
-  border-radius: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   padding: 20px;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.25);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -845,7 +842,7 @@
 .central-ajuda__notices-title {
   font-size: 1.0625rem;
   font-weight: 700;
-  color: var(--color-surface);
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -859,13 +856,13 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background-color: var(--color-surface);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: var(--color-surface-soft);
+  border: 1px solid transparent;
   border-radius: 12px;
   padding: 14px;
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   transition:
     border-color var(--duration-base) var(--ease-standard),
     box-shadow var(--duration-base) var(--ease-standard),
@@ -874,8 +871,14 @@
 }
 
 .central-ajuda__notice-item-btn:hover {
+  border-color: var(--color-border);
   transform: translateY(var(--lift-card));
-  box-shadow: var(--shadow-card-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Remoção da borda lateral azul ruidosa nos FAQs */
+.central-ajuda .accordion__item--highlighted {
+  border-left: 1px solid var(--color-border);
 }
 
 .central-ajuda__notice-item-btn:active {

@@ -6,22 +6,10 @@ import { PATHS } from '../../routes/paths'
 import Accordion from '../../components/Accordion/Accordion'
 import Badge from '../../components/Badge/Badge'
 import {
-  AcademicCapIcon,
-  BellIcon,
-  BookOpenIcon,
-  CalendarIcon,
   CheckCircleIcon,
   ChevronRightSmallIcon,
-  ClockSolidIcon,
-  DocumentIcon,
-  HelpChatIcon,
-  HelpCircleIcon,
-  MegaphoneIcon,
   SearchIcon,
   SearchSlashIcon,
-  UserFilledIcon,
-  UserIcon,
-  ZapOutlineIcon,
 } from '../../components/icons'
 import {
   CATEGORIAS_AJUDA,
@@ -116,38 +104,6 @@ const PLANTOES_INFORMATIVOS = [
       'Fique atento às notificações na Central de Notificações para acompanhar as datas limites dos requerimentos.',
   },
 ]
-
-function obterIconeCategoria(iconeNome, size = 15) {
-  switch (iconeNome) {
-    case 'user':
-      return <UserIcon size={size} />
-    case 'academic':
-      return <AcademicCapIcon size={size} />
-    case 'book':
-      return <BookOpenIcon size={size} />
-    case 'calendar':
-      return <CalendarIcon size={size} />
-    case 'megaphone':
-      return <MegaphoneIcon size={size} />
-    case 'bell':
-      return <BellIcon size={size} />
-    default:
-      return <HelpCircleIcon size={size} />
-  }
-}
-
-function obterIconeCanal(tipo, size = 18) {
-  switch (tipo) {
-    case 'secretaria':
-      return <AcademicCapIcon size={size} />
-    case 'suporte':
-      return <HelpChatIcon size={size} />
-    case 'coordenacao':
-      return <UserFilledIcon size={size} />
-    default:
-      return <DocumentIcon size={size} />
-  }
-}
 
 function normalizarTexto(texto = '') {
   return String(texto)
@@ -465,7 +421,6 @@ function CentralAjuda() {
             }`}
             onClick={() => setCategoriaAtiva('todas')}
           >
-            <HelpCircleIcon size={14} />
             <span>Todas as dúvidas</span>
           </button>
 
@@ -483,7 +438,6 @@ function CentralAjuda() {
                 }`}
                 onClick={() => setCategoriaAtiva(cat.id)}
               >
-                {obterIconeCategoria(cat.icone, 14)}
                 <span>{cat.nome}</span>
               </button>
             )
@@ -690,9 +644,6 @@ function CentralAjuda() {
           {/* Module 1: Acesso Rápido — Canais de Atendimento */}
           <div className="central-ajuda__quick-access-card">
             <div className="central-ajuda__module-header">
-              <div className="central-ajuda__icon-container central-ajuda__icon-container--sand">
-                <ZapOutlineIcon />
-              </div>
               <h2 className="central-ajuda__module-title">
                 Canais de Atendimento
               </h2>
@@ -707,9 +658,6 @@ function CentralAjuda() {
                   onClick={() => setActiveCanalModal(canal)}
                   title={`Abrir detalhes de contato: ${canal.nome}`}
                 >
-                  <div className="central-ajuda__tile-icon-wrapper">
-                    {obterIconeCanal(canal.icone)}
-                  </div>
                   <div className="central-ajuda__tile-texts">
                     <span className="central-ajuda__tile-title">
                       {canal.nome}
@@ -726,13 +674,10 @@ function CentralAjuda() {
             </div>
           </div>
 
-          {/* Module 2: Plantão e Horários (Blue Accent Card) */}
+          {/* Module 2: Plantão e Horários */}
           <div className="central-ajuda__recent-notices-card">
             <div className="central-ajuda__notices-header">
               <div className="central-ajuda__notices-title-group">
-                <div className="central-ajuda__icon-container central-ajuda__icon-container--white">
-                  <ClockSolidIcon />
-                </div>
                 <h2 className="central-ajuda__notices-title">
                   Plantão & Prazos
                 </h2>
