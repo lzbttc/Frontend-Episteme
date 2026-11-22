@@ -157,7 +157,7 @@ function PaginaInicial() {
             title="Próximos compromissos"
             subtitle="Atividades avaliativas e sessões presenciais"
             action={
-              <Button variant="ghost-light" size="sm" to={PATHS.emBreve}>
+              <Button variant="ghost-light" size="sm" to={PATHS.proximosCompromissos}>
                 <span>Ver agenda</span>
                 <ArrowRightIcon size={12} className="arrow-shift" />
               </Button>
