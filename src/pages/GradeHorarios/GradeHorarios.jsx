@@ -147,8 +147,10 @@ function GradeHorarios() {
   const { data, loading, error, execute } = useAsyncData(carregarInicial)
 
   const perfil = data?.perfil || 'aluno'
-  const horariosAtivos =
-    horariosAdmin !== null ? horariosAdmin : data?.horarios || []
+  const horariosAtivos = useMemo(
+    () => (horariosAdmin !== null ? horariosAdmin : data?.horarios || []),
+    [horariosAdmin, data?.horarios]
+  )
   const proximaAula = data?.proximaAula || null
 
   const horariosPorDia = useMemo(() => {
