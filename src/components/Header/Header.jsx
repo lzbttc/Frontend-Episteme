@@ -13,6 +13,12 @@ import {
 import { PATHS } from '../../routes/paths'
 import { useAuth } from '../../hooks/useAuth'
 import { useNotificacoes } from '../../hooks/useNotificacoes'
+import { lerUsuarioId } from '../../services/authService'
+import { obterToken } from '../../services/apiClient'
+import {
+  obterUsuarioAtual,
+  obterFotoPerfilUrl,
+} from '../../services/usuarioService'
 import './Header.css'
 /**
  * Cabeçalho principal da aplicação para as páginas internas autenticadas.
@@ -25,10 +31,73 @@ function Header() {
   const navigate = useNavigate()
   const location = useLocation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState(null)
   const dropdownRef = useRef(null)
+  const avatarUrlRef = useRef(null)
 
   const student = aluno || { name: 'Usuário', matricula: '' }
   const isGerenciamentoAtivo = location.pathname === PATHS.gerenciamentoNoticias
+
+  useEffect(() => {
+    let ativo = true
+
+    function atualizarAvatar(novaUrl) {
+      if (avatarUrlRef.current && avatarUrlRef.current !== novaUrl) {
+        URL.revokeObjectURL(avatarUrlRef.current)
+      }
+      avatarUrlRef.current = novaUrl
+      setAvatarUrl(novaUrl)
+    }
+
+    async function carregarFoto() {
+      const token = obterToken()
+      const usuarioId = lerUsuarioId(token)
+      if (!usuarioId) {
+        atualizarAvatar(null)
+        return
+      }
+      try {
+        const usuario = await obterUsuarioAtual()
+        if (!ativo) return
+        if (usuario?.tem_foto) {
+          const url = await obterFotoPerfilUrl(usuarioId)
+          if (!ativo) {
+            if (url) URL.revokeObjectURL(url)
+            return
+          }
+          atualizarAvatar(url)
+        } else {
+          atualizarAvatar(null)
+        }
+      } catch {
+        // Fallback silencioso para UserIcon
+      }
+    }
+
+    carregarFoto()
+
+    function handleFotoAtualizada(event) {
+      const temFoto = event?.detail?.temFoto
+      if (temFoto === false) {
+        atualizarAvatar(null)
+        return
+      }
+      carregarFoto()
+    }
+
+    window.addEventListener('episteme:foto-perfil-atualizada', handleFotoAtualizada)
+    return () => {
+      ativo = false
+      window.removeEventListener(
+        'episteme:foto-perfil-atualizada',
+        handleFotoAtualizada
+      )
+      if (avatarUrlRef.current) {
+        URL.revokeObjectURL(avatarUrlRef.current)
+        avatarUrlRef.current = null
+      }
+    }
+  }, [aluno])
 
   function handleLogout() {
     setDropdownOpen(false)
@@ -128,7 +197,15 @@ function Header() {
             aria-label="Menu do usuário"
           >
             <div className="header__avatar" aria-hidden="true">
-              <UserIcon size={18} />
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  className="header__avatar-img"
+                />
+              ) : (
+                <UserIcon size={18} />
+              )}
             </div>
 
             <div className="header__user-info">

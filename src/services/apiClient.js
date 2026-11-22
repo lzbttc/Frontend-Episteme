@@ -122,12 +122,14 @@ async function extrairMensagemDeErro(resposta) {
 export async function requisitar(
   servico,
   caminho,
-  { metodo = 'GET', corpo, formulario, semToken = false } = {}
+  { metodo = 'GET', corpo, formulario, formData, semToken = false } = {}
 ) {
   const cabecalhos = {}
   let body
 
-  if (formulario) {
+  if (formData instanceof FormData) {
+    body = formData
+  } else if (formulario) {
     cabecalhos['Content-Type'] = 'application/x-www-form-urlencoded'
     body = formulario
   } else if (corpo !== undefined) {
