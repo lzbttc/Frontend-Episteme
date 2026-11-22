@@ -8,6 +8,7 @@ import Login from '../pages/Login/Login'
 import PaginaInicial from '../pages/PaginaInicial/PaginaInicial'
 import TurmaVirtual from '../pages/TurmaVirtual/TurmaVirtual'
 import MinhasDisciplinas from '../pages/MinhasDisciplinas/MinhasDisciplinas'
+import GradeHorarios from '../pages/GradeHorarios/GradeHorarios'
 import NoticiasEstudante from '../pages/NoticiasEstudante/NoticiasEstudante'
 import GerenciamentoNoticias from '../pages/GerenciamentoNoticias/GerenciamentoNoticias'
 import NotificacoesEstudante from '../pages/NotificacoesEstudante/NotificacoesEstudante'
@@ -58,6 +59,10 @@ function AppRoutes() {
           <Route
             path={PATHS.minhasDisciplinas}
             element={<MinhasDisciplinas />}
+          />
+          <Route
+            path={PATHS.gradeHorarios}
+            element={<GradeHorarios />}
           />
 
           {/* Turma Virtual */}

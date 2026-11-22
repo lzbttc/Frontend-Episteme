@@ -94,6 +94,10 @@ function MinhasDisciplinas() {
   }
 
   const handleQuickAction = (action) => {
+    if (action?.actionKey === 'grade-horarios') {
+      navigate(PATHS.gradeHorarios)
+      return
+    }
     setActiveQuickActionModal(action)
   }
 

@@ -7,6 +7,7 @@ export const PATHS = {
   inicio: '/inicio',
   noticias: '/noticias',
   minhasDisciplinas: '/minhas-disciplinas',
+  gradeHorarios: '/grade-horarios',
   ajuda: '/ajuda',
   emBreve: '/em-breve',
   gerenciamentoNoticias: '/gerenciamento-noticias',
