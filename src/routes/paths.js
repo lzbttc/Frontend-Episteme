@@ -12,6 +12,7 @@ export const PATHS = {
   ajuda: '/ajuda',
   emBreve: '/em-breve',
   gerenciamentoNoticias: '/gerenciamento-noticias',
+  gerenciamentoAlunos: '/gerenciamento-alunos',
   notificacoes: '/notificacoes',
   meuPerfil: '/meu-perfil',
   matricula: '/matricula',

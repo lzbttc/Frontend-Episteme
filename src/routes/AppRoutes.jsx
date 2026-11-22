@@ -12,6 +12,7 @@ import GradeHorarios from '../pages/GradeHorarios/GradeHorarios'
 import ProximosCompromissos from '../pages/ProximosCompromissos/ProximosCompromissos'
 import NoticiasEstudante from '../pages/NoticiasEstudante/NoticiasEstudante'
 import GerenciamentoNoticias from '../pages/GerenciamentoNoticias/GerenciamentoNoticias'
+import GerenciamentoAlunos from '../pages/GerenciamentoAlunos/GerenciamentoAlunos'
 import NotificacoesEstudante from '../pages/NotificacoesEstudante/NotificacoesEstudante'
 import CentralAjuda from '../pages/CentralAjuda/CentralAjuda'
 import EmBreve from '../pages/EmBreve/EmBreve'
@@ -87,6 +88,16 @@ function AppRoutes() {
             element={
               <AdminRoute>
                 <GerenciamentoNoticias />
+              </AdminRoute>
+            }
+          />
+
+          {/* Gerenciamento de Alunos exclusivo da Coordenação */}
+          <Route
+            path={PATHS.gerenciamentoAlunos}
+            element={
+              <AdminRoute>
+                <GerenciamentoAlunos />
               </AdminRoute>
             }
           />

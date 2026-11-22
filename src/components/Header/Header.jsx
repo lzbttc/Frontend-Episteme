@@ -37,6 +37,7 @@ function Header() {
 
   const student = aluno || { name: 'Usuário', matricula: '' }
   const isGerenciamentoAtivo = location.pathname === PATHS.gerenciamentoNoticias
+  const isAlunosAtivo = location.pathname === PATHS.gerenciamentoAlunos
 
   useEffect(() => {
     let ativo = true
@@ -157,17 +158,31 @@ function Header() {
         <div className="header__actions">
           {/* Navegação administrativa discreta exclusiva para a Coordenação */}
           {eAdmin && (
-            <Link
-              to={PATHS.gerenciamentoNoticias}
-              className={`header__admin-link ${
-                isGerenciamentoAtivo ? 'header__admin-link--active' : ''
-              }`}
-              title="Gerenciamento de Notícias da Coordenação"
-              aria-current={isGerenciamentoAtivo ? 'page' : undefined}
-            >
-              <MegaphoneIcon size={16} aria-hidden="true" />
-              <span>Gerenciar Notícias</span>
-            </Link>
+            <>
+              <Link
+                to={PATHS.gerenciamentoAlunos}
+                className={`header__admin-link ${
+                  isAlunosAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Alunos da Coordenação"
+                aria-current={isAlunosAtivo ? 'page' : undefined}
+              >
+                <UserOutlineIcon size={16} aria-hidden="true" />
+                <span>Alunos</span>
+              </Link>
+
+              <Link
+                to={PATHS.gerenciamentoNoticias}
+                className={`header__admin-link ${
+                  isGerenciamentoAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Notícias da Coordenação"
+                aria-current={isGerenciamentoAtivo ? 'page' : undefined}
+              >
+                <MegaphoneIcon size={16} aria-hidden="true" />
+                <span>Notícias</span>
+              </Link>
+            </>
           )}
 
           <button
