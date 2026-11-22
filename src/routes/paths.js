@@ -13,6 +13,7 @@ export const PATHS = {
   emBreve: '/em-breve',
   gerenciamentoNoticias: '/gerenciamento-noticias',
   gerenciamentoAlunos: '/gerenciamento-alunos',
+  gerenciamentoTurmas: '/gerenciamento-turmas',
   notificacoes: '/notificacoes',
   meuPerfil: '/meu-perfil',
   matricula: '/matricula',

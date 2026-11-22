@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.svg'
 import {
   BellIcon,
+  BookOpenIcon,
   ChevronDownIcon,
   HelpCircleIcon,
   UserIcon,
@@ -38,6 +39,7 @@ function Header() {
   const student = aluno || { name: 'Usuário', matricula: '' }
   const isGerenciamentoAtivo = location.pathname === PATHS.gerenciamentoNoticias
   const isAlunosAtivo = location.pathname === PATHS.gerenciamentoAlunos
+  const isTurmasAtivo = location.pathname === PATHS.gerenciamentoTurmas
 
   useEffect(() => {
     let ativo = true
@@ -169,6 +171,18 @@ function Header() {
               >
                 <UserOutlineIcon size={16} aria-hidden="true" />
                 <span>Alunos</span>
+              </Link>
+
+              <Link
+                to={PATHS.gerenciamentoTurmas}
+                className={`header__admin-link ${
+                  isTurmasAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Turmas"
+                aria-current={isTurmasAtivo ? 'page' : undefined}
+              >
+                <BookOpenIcon size={16} aria-hidden="true" />
+                <span>Turmas</span>
               </Link>
 
               <Link

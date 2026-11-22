@@ -191,3 +191,35 @@ export async function baixarMaterial(id) {
 export async function enviarEntregaAtividade(id) {
   return requisitar('turma', `/atividades/${id}/entrega`, { metodo: 'POST' })
 }
+
+export async function listarTurmas(offset = 0, limit = 100) {
+  const resposta = await requisitar(
+    'turma',
+    `/turmas/?offset=${offset}&limit=${limit}`
+  )
+  return resposta?.turmas || []
+}
+
+export async function obterTurmaDetalhe(turmaId) {
+  return requisitar('turma', `/turmas/${turmaId}`)
+}
+
+export async function criarTurma(payload) {
+  return requisitar('turma', '/turmas/', {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function atualizarTurma(turmaId, payload) {
+  return requisitar('turma', `/turmas/${turmaId}`, {
+    metodo: 'PUT',
+    corpo: payload,
+  })
+}
+
+export async function excluirTurma(turmaId) {
+  return requisitar('turma', `/turmas/${turmaId}`, {
+    metodo: 'DELETE',
+  })
+}

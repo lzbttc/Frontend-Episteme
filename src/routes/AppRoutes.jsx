@@ -13,6 +13,7 @@ import ProximosCompromissos from '../pages/ProximosCompromissos/ProximosCompromi
 import NoticiasEstudante from '../pages/NoticiasEstudante/NoticiasEstudante'
 import GerenciamentoNoticias from '../pages/GerenciamentoNoticias/GerenciamentoNoticias'
 import GerenciamentoAlunos from '../pages/GerenciamentoAlunos/GerenciamentoAlunos'
+import GerenciamentoTurmas from '../pages/GerenciamentoTurmas/GerenciamentoTurmas'
 import NotificacoesEstudante from '../pages/NotificacoesEstudante/NotificacoesEstudante'
 import CentralAjuda from '../pages/CentralAjuda/CentralAjuda'
 import EmBreve from '../pages/EmBreve/EmBreve'
@@ -100,6 +101,12 @@ function AppRoutes() {
                 <GerenciamentoAlunos />
               </AdminRoute>
             }
+          />
+
+          {/* Gerenciamento de Turmas (Admin e Professor responsável) */}
+          <Route
+            path={PATHS.gerenciamentoTurmas}
+            element={<GerenciamentoTurmas />}
           />
 
           {/* Central de Ajuda */}
