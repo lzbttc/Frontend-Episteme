@@ -177,9 +177,23 @@ function PaginaInicial() {
             ) : event ? (
               <EventCard event={event} />
             ) : (
-              <p className="pagina-inicial__compromisso-status">
-                Nenhum compromisso próximo.
-              </p>
+              <div className="pagina-inicial__compromisso-empty">
+                <div
+                  className="pagina-inicial__compromisso-empty-icon"
+                  aria-hidden="true"
+                >
+                  <CalendarIcon size={20} />
+                </div>
+                <div className="pagina-inicial__compromisso-empty-text">
+                  <p className="pagina-inicial__compromisso-empty-title">
+                    Nenhum compromisso próximo
+                  </p>
+                  <p className="pagina-inicial__compromisso-empty-desc">
+                    Avaliações, entregas e sessões presenciais aparecerão aqui
+                    assim que forem agendadas.
+                  </p>
+                </div>
+              </div>
             )}
           </div>
         </section>
