@@ -1,8 +1,7 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../../components/Button/Button'
 import Input from '../../components/Input/Input'
-import Badge from '../../components/Badge/Badge'
 import Modal from '../../components/Modal/Modal'
 import Toast from '../../components/Toast/Toast'
 import {
@@ -17,16 +16,19 @@ import { useAuth } from '../../hooks/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useToast } from '../../hooks/useToast'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { ErroApi } from '../../services/apiClient'
+import { ErroApi, obterToken } from '../../services/apiClient'
 import {
   obterUsuarioAtual,
   atualizarUsuario,
   obterDadosAluno,
   obterResumoAcademico,
   obterCurso,
+  enviarFotoPerfil,
+  obterFotoPerfilUrl,
+  removerFotoPerfil,
 } from '../../services/usuarioService'
+import { listarDisciplinas } from '../../services/disciplinaService'
 import { lerUsuarioId } from '../../services/authService'
-import { obterToken } from '../../services/apiClient'
 import { MOCK_DADOS_ACADEMICOS } from '../../mocks/perfilData'
 import {
   mascaraCpf,
@@ -36,6 +38,9 @@ import {
   validarTelefone,
 } from '../../utils/mascaras'
 import './MeuPerfil.css'
+
+const TIPOS_FOTO_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
+const TAMANHO_MAX_FOTO_BYTES = 2 * 1024 * 1024
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -58,10 +63,12 @@ function formatarTelefoneExibicao(valor) {
 
 async function carregarPerfil() {
   const usuarioId = lerUsuarioId(obterToken())
-  const [usuario, aluno, resumo] = await Promise.all([
+  const [usuario, aluno, resumo, concluidas, emAndamento] = await Promise.all([
     obterUsuarioAtual(),
     obterDadosAluno(usuarioId),
     obterResumoAcademico(),
+    listarDisciplinas('concluida').catch(() => []),
+    listarDisciplinas('em-andamento').catch(() => []),
   ])
 
   let curso = null
@@ -69,14 +76,23 @@ async function carregarPerfil() {
     curso = await obterCurso(aluno.curso_id)
   }
 
-  return { usuario, aluno, resumo, curso }
+  return {
+    usuario,
+    aluno,
+    resumo,
+    curso,
+    concluidasCount: Array.isArray(concluidas) ? concluidas.length : 0,
+    emAndamentoCount: Array.isArray(emAndamento) ? emAndamento.length : 0,
+  }
 }
 
 // ─── Componentes internos ───────────────────────────────────────────────────
 
-function CampoInfo({ label, value, fullWidth = false }) {
+function CampoInfo({ label, value, fullWidth = false, className = '' }) {
   return (
-    <div className={`perfil__campo ${fullWidth ? 'perfil__campo--full' : ''}`}>
+    <div
+      className={`perfil__campo ${fullWidth ? 'perfil__campo--full' : ''} ${className}`.trim()}
+    >
       <span className="perfil__campo-label">{label}</span>
       <span className="perfil__campo-valor">{value || '—'}</span>
     </div>
@@ -90,13 +106,24 @@ function MeuPerfil() {
   const { eAdmin } = useAuth()
   const { toast, showToast, clearToast } = useToast()
 
-  const carregarDados = useCallback(carregarPerfil, [])
-  const { data, loading, error, } = useAsyncData(carregarDados)
+  const carregarDados = useCallback(() => carregarPerfil(), [])
+  const { data, loading, error } = useAsyncData(carregarDados)
 
   // Estado do modal de edição
   const [modalAberto, setModalAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erroModal, setErroModal] = useState('')
+
+  // Estado do modal de foto de perfil
+  const [modalFotoAberto, setModalFotoAberto] = useState(false)
+  const [fotoUrl, setFotoUrl] = useState(null)
+  const [previewFotoUrl, setPreviewFotoUrl] = useState(null)
+  const [arquivoSelecionado, setArquivoSelecionado] = useState(null)
+  const [salvandoFoto, setSalvandoFoto] = useState(false)
+  const [erroFoto, setErroFoto] = useState('')
+  const fileInputRef = useRef(null)
+  const fotoUrlRef = useRef(null)
+  const previewFotoUrlRef = useRef(null)
 
   // Campos do formulário de edição
   const [form, setForm] = useState({
@@ -112,17 +139,69 @@ function MeuPerfil() {
   // Dados locais (atualizados após salvar)
   const [usuarioLocal, setUsuarioLocal] = useState(null)
 
-  const usuario = usuarioLocal || data?.usuario
+  const usuario = usuarioLocal ?? data?.usuario
   const aluno = data?.aluno
   const resumo = data?.resumo
   const curso = data?.curso
+  const concluidasCount = data?.concluidasCount ?? 0
+  const emAndamentoCount = data?.emAndamentoCount ?? 0
+  const fotoExibidaUrl = usuario?.tem_foto ? fotoUrl : null
 
-  // Sincroniza dados locais quando carrega da API
-  useEffect(() => {
-    if (data?.usuario && !usuarioLocal) {
-      setUsuarioLocal(data.usuario)
+  const atualizarFotoUrl = useCallback((novaUrl) => {
+    if (fotoUrlRef.current && fotoUrlRef.current !== novaUrl) {
+      URL.revokeObjectURL(fotoUrlRef.current)
     }
-  }, [data, usuarioLocal])
+    fotoUrlRef.current = novaUrl
+    setFotoUrl(novaUrl)
+  }, [])
+
+  const atualizarPreviewFotoUrl = useCallback((novaUrl) => {
+    if (previewFotoUrlRef.current && previewFotoUrlRef.current !== novaUrl) {
+      URL.revokeObjectURL(previewFotoUrlRef.current)
+    }
+    previewFotoUrlRef.current = novaUrl
+    setPreviewFotoUrl(novaUrl)
+  }, [])
+
+  // Carrega foto do usuário quando tem_foto === true
+  useEffect(() => {
+    let ativo = true
+    const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+
+    if (!usuario?.tem_foto || !usuarioId) {
+      return undefined
+    }
+
+    obterFotoPerfilUrl(usuarioId)
+      .then((url) => {
+        if (!ativo) {
+          if (url) URL.revokeObjectURL(url)
+          return
+        }
+        atualizarFotoUrl(url)
+      })
+      .catch(() => {
+        if (ativo) atualizarFotoUrl(null)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [usuario?.id, usuario?.tem_foto, atualizarFotoUrl])
+
+  // Revoga ObjectURLs ao desmontar
+  useEffect(() => {
+    return () => {
+      if (fotoUrlRef.current) {
+        URL.revokeObjectURL(fotoUrlRef.current)
+        fotoUrlRef.current = null
+      }
+      if (previewFotoUrlRef.current) {
+        URL.revokeObjectURL(previewFotoUrlRef.current)
+        previewFotoUrlRef.current = null
+      }
+    }
+  }, [])
 
   // ── Dados derivados ──────────────────────────────────────────────────────
 
@@ -147,14 +226,148 @@ function MeuPerfil() {
     setForm({
       nome: usuario?.nome || '',
       email: usuario?.email || '',
-      cpf: usuario?.cpf ? mascaraCpf(usuario.cpf) : mascaraCpf('52998224725'),
-      telefone: usuario?.telefone ? mascaraTelefone(usuario.telefone) : mascaraTelefone('11987654321'),
+      cpf: usuario?.cpf ? mascaraCpf(usuario.cpf) : '',
+      telefone: usuario?.telefone ? mascaraTelefone(usuario.telefone) : '',
       senha: '',
       confirmarSenha: '',
     })
     setErros({})
     setErroModal('')
     setModalAberto(true)
+  }
+
+  function abrirModalFoto() {
+    atualizarPreviewFotoUrl(null)
+    setArquivoSelecionado(null)
+    setErroFoto('')
+    setModalFotoAberto(true)
+  }
+
+  function fecharModalFoto() {
+    if (salvandoFoto) return
+    atualizarPreviewFotoUrl(null)
+    setArquivoSelecionado(null)
+    setErroFoto('')
+    setModalFotoAberto(false)
+  }
+
+  function handleSelecionarArquivo(event) {
+    const arquivo = event.target.files?.[0]
+    event.target.value = ''
+    if (!arquivo) return
+
+    if (!TIPOS_FOTO_PERMITIDOS.includes(arquivo.type)) {
+      setErroFoto('Formato inválido. Selecione uma imagem JPG, PNG ou WebP.')
+      return
+    }
+
+    if (arquivo.size === 0) {
+      setErroFoto('O arquivo selecionado está vazio.')
+      return
+    }
+
+    if (arquivo.size > TAMANHO_MAX_FOTO_BYTES) {
+      setErroFoto('A imagem excede o limite máximo de 2 MB.')
+      return
+    }
+
+    setErroFoto('')
+    setArquivoSelecionado(arquivo)
+    atualizarPreviewFotoUrl(URL.createObjectURL(arquivo))
+  }
+
+  async function handleSalvarFoto() {
+    if (!arquivoSelecionado) return
+    setSalvandoFoto(true)
+    setErroFoto('')
+
+    try {
+      const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+      if (!usuarioId) {
+        throw new Error('Identificador do usuário não encontrado na sessão.')
+      }
+
+      const usuarioAtualizado = await enviarFotoPerfil(
+        usuarioId,
+        arquivoSelecionado
+      )
+      const novaUrl = await obterFotoPerfilUrl(usuarioId)
+
+      atualizarFotoUrl(novaUrl)
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setUsuarioLocal((prev) => ({
+        ...(prev || usuario || {}),
+        ...(typeof usuarioAtualizado === 'object' && usuarioAtualizado !== null
+          ? usuarioAtualizado
+          : {}),
+        tem_foto: true,
+      }))
+
+      window.dispatchEvent(
+        new CustomEvent('episteme:foto-perfil-atualizada', {
+          detail: { temFoto: true },
+        })
+      )
+      setModalFotoAberto(false)
+      showToast('Foto de perfil atualizada com sucesso!', 'success')
+    } catch (err) {
+      if (err instanceof ErroApi) {
+        setErroFoto(err.message || 'Não foi possível enviar a foto de perfil.')
+      } else {
+        setErroFoto('Não foi possível conectar ao servidor.')
+      }
+    } finally {
+      setSalvandoFoto(false)
+    }
+  }
+
+  async function handleRemoverFoto() {
+    if (!fotoUrl) {
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setErroFoto('')
+      return
+    }
+
+    setSalvandoFoto(true)
+    setErroFoto('')
+
+    try {
+      const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+      if (!usuarioId) {
+        throw new Error('Identificador do usuário não encontrado na sessão.')
+      }
+
+      const usuarioAtualizado = await removerFotoPerfil(usuarioId)
+
+      atualizarFotoUrl(null)
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setUsuarioLocal((prev) => ({
+        ...(prev || usuario || {}),
+        ...(typeof usuarioAtualizado === 'object' && usuarioAtualizado !== null
+          ? usuarioAtualizado
+          : {}),
+        tem_foto: false,
+      }))
+
+      window.dispatchEvent(
+        new CustomEvent('episteme:foto-perfil-atualizada', {
+          detail: { temFoto: false },
+        })
+      )
+      setModalFotoAberto(false)
+      showToast('Foto de perfil removida.', 'success')
+    } catch (err) {
+      if (err instanceof ErroApi) {
+        setErroFoto(err.message || 'Não foi possível remover a foto de perfil.')
+      } else {
+        setErroFoto('Não foi possível conectar ao servidor.')
+      }
+    } finally {
+      setSalvandoFoto(false)
+    }
   }
 
   function fecharModal() {
@@ -337,13 +550,22 @@ function MeuPerfil() {
       <section className="meu-perfil__identity-card">
         <div className="meu-perfil__avatar-wrap">
           <div className="meu-perfil__avatar">
-            <UserIcon size={36} />
+            {fotoExibidaUrl ? (
+              <img
+                src={fotoExibidaUrl}
+                alt={`Foto de perfil de ${nomeExibicao}`}
+                className="meu-perfil__avatar-img"
+              />
+            ) : (
+              <UserIcon size={36} />
+            )}
           </div>
           <button
             className="meu-perfil__avatar-camera"
             type="button"
-            aria-label="Alterar foto de perfil"
-            title="Alterar foto de perfil"
+            aria-label="Gerenciar foto de perfil"
+            title="Gerenciar foto de perfil"
+            onClick={abrirModalFoto}
           >
             <CameraIcon size={14} />
           </button>
@@ -388,21 +610,31 @@ function MeuPerfil() {
           Editar dados
         </Button>
 
-        <div className="meu-perfil__campos-grid">
-          <CampoInfo label="NOME COMPLETO" value={usuario?.nome} />
-          <CampoInfo label="CPF" value={usuario?.cpf ? mascaraCpf(usuario.cpf) : '—'} />
+        <div className="meu-perfil__campos-grid meu-perfil__campos-grid--pessoais">
+          <CampoInfo
+            label="NOME COMPLETO"
+            value={usuario?.nome}
+            className="perfil__campo--wide"
+          />
+          <CampoInfo
+            label="E-MAIL"
+            value={usuario?.email}
+            className="perfil__campo--wide"
+          />
+          <CampoInfo
+            label="CPF"
+            value={usuario?.cpf ? mascaraCpf(usuario.cpf) : '—'}
+            className="perfil__campo--compact"
+          />
           <CampoInfo
             label="DATA DE NASCIMENTO"
             value={formatarDataNascimento(usuario?.data_nascimento)}
-          />
-          <CampoInfo label="E-MAIL" value={usuario?.email} />
-          <CampoInfo
-            label="ADMINISTRADOR"
-            value={eAdmin ? 'Sim' : 'Não'}
+            className="perfil__campo--compact"
           />
           <CampoInfo
             label="CELULAR / TELEFONE"
             value={formatarTelefoneExibicao(usuario?.telefone)}
+            className="perfil__campo--compact"
           />
           {usuario?.endereco && (
             <CampoInfo
@@ -481,15 +713,15 @@ function MeuPerfil() {
           </div>
         </div>
 
-        {/* Badges de disciplinas — MOCK */}
+        {/* Chips de disciplinas com contagens reais da API */}
         <div className="meu-perfil__disciplinas-row">
           <div className="meu-perfil__disciplinas-badges">
-            <Badge variant="dark" size="md">
-              Disciplinas concluídas ({MOCK_DADOS_ACADEMICOS.disciplinasConcluidas})
-            </Badge>
-            <Badge variant="soft" size="md">
-              Em andamento ({MOCK_DADOS_ACADEMICOS.disciplinasEmAndamento})
-            </Badge>
+            <span className="meu-perfil__disciplina-chip meu-perfil__disciplina-chip--concluidas">
+              Disciplinas concluídas ({concluidasCount})
+            </span>
+            <span className="meu-perfil__disciplina-chip meu-perfil__disciplina-chip--andamento">
+              Em andamento ({emAndamentoCount})
+            </span>
           </div>
           <Link
             to={PATHS.minhasDisciplinas}
@@ -652,6 +884,92 @@ function MeuPerfil() {
             >
               {salvando ? 'Salvando...' : 'Salvar alterações'}
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── 6. Modal de foto de perfil ── */}
+      <Modal
+        isOpen={modalFotoAberto}
+        onClose={fecharModalFoto}
+        title="Foto de perfil"
+        className="meu-perfil__modal"
+      >
+        <div className="meu-perfil__avatar-modal-body">
+          <div
+            className={`meu-perfil__avatar-preview${salvandoFoto ? ' meu-perfil__avatar-preview--loading' : ''}`}
+            aria-busy={salvandoFoto}
+          >
+            {previewFotoUrl || fotoExibidaUrl ? (
+              <img
+                src={previewFotoUrl || fotoExibidaUrl}
+                alt="Pré-visualização da foto de perfil"
+                className="meu-perfil__avatar-img"
+              />
+            ) : (
+              <UserIcon size={44} />
+            )}
+          </div>
+
+          <p className="meu-perfil__avatar-hints">
+            Formatos aceitos: JPG, PNG ou WebP. Tamanho máximo: 2 MB. Proporção
+            1:1 recomendada.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={handleSelecionarArquivo}
+          />
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={salvandoFoto}
+          >
+            Selecionar imagem
+          </Button>
+
+          {erroFoto && (
+            <p className="meu-perfil__form-erro" role="alert">
+              {erroFoto}
+            </p>
+          )}
+
+          <div className="meu-perfil__avatar-modal-footer">
+            {(fotoExibidaUrl || arquivoSelecionado) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRemoverFoto}
+                disabled={salvandoFoto}
+                className="meu-perfil__btn-remover-foto"
+              >
+                Remover foto
+              </Button>
+            )}
+
+            <div className="meu-perfil__avatar-modal-actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={fecharModalFoto}
+                disabled={salvandoFoto}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="dark"
+                size="sm"
+                onClick={handleSalvarFoto}
+                disabled={!arquivoSelecionado || salvandoFoto}
+              >
+                {salvandoFoto ? 'Salvando...' : 'Salvar foto'}
+              </Button>
+            </div>
           </div>
         </div>
       </Modal>

@@ -21,7 +21,4 @@ export const MOCK_DADOS_ACADEMICOS = {
   // Integralização curricular
   cargaHorariaIntegralizada: 1200,
   cargaHorariaTotal: 3200,
-  // Contagens de disciplinas (mock até endpoint de integralização existir)
-  disciplinasConcluidas: 18,
-  disciplinasEmAndamento: 4,
 }
