@@ -328,12 +328,11 @@
 }
 
 .notificacoes-estudante__item--read {
-  background-color: var(--color-surface-warm);
-  opacity: 0.65;
+  background-color: var(--color-background);
 }
 
 .notificacoes-estudante__item--read:hover {
-  opacity: 0.9;
+  background-color: #f1f5f9;
 }
 
 .notificacoes-estudante__item--read .notificacoes-estudante__item-title {
@@ -341,23 +340,45 @@
   font-weight: 500;
 }
 
-.notificacoes-estudante__item--read .notificacoes-estudante__tag {
-  filter: grayscale(0.45);
+.notificacoes-estudante__item--read:hover .notificacoes-estudante__item-title {
+  color: var(--color-text);
+}
+
+.notificacoes-estudante__item--read .notificacoes-estudante__item-message,
+.notificacoes-estudante__item--read .notificacoes-estudante__item-date {
+  color: var(--color-text-secondary);
+}
+
+/* DateTile 100% monocromático quando lida */
+.notificacoes-estudante__item--read .date-tile,
+.notificacoes-estudante__item--read .date-tile--strong,
+.notificacoes-estudante__item--read .date-tile--soft {
+  background-color: var(--color-text-secondary);
+  color: var(--color-surface);
+}
+
+/* Tags 100% monocromáticas quando lida */
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--disciplina {
+  background-color: var(--color-text-secondary);
+  color: var(--color-surface);
+  border: 1px solid transparent;
+}
+
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--vencida,
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--pendente,
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--institucional {
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
 }
 
 .notificacoes-estudante__item-tile {
   flex-shrink: 0;
-  transition:
-    transform var(--duration-fast) var(--ease-standard),
-    filter var(--duration-fast) var(--ease-standard);
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .notificacoes-estudante__item--unread:hover .notificacoes-estudante__item-tile {
   transform: scale(1.02);
-}
-
-.notificacoes-estudante__item--read .notificacoes-estudante__item-tile {
-  filter: grayscale(0.45);
 }
 
 .notificacoes-estudante__item-content {
