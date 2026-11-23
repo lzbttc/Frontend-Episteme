@@ -37,9 +37,19 @@ function Header() {
   const avatarUrlRef = useRef(null)
 
   const student = aluno || { name: 'Usuário', matricula: '' }
-  const isGerenciamentoAtivo = location.pathname === PATHS.gerenciamentoNoticias
-  const isAlunosAtivo = location.pathname === PATHS.gerenciamentoAlunos
-  const isTurmasAtivo = location.pathname === PATHS.gerenciamentoTurmas
+  const abaAtual =
+    new URLSearchParams(location.search).get('aba') || 'visao-geral'
+  const isPainelAtivo =
+    location.pathname === PATHS.inicio && abaAtual === 'visao-geral'
+  const isAlunosAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'alunos') ||
+    location.pathname === PATHS.gerenciamentoAlunos
+  const isTurmasAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'turmas') ||
+    location.pathname === PATHS.gerenciamentoTurmas
+  const isGerenciamentoAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'noticias') ||
+    location.pathname === PATHS.gerenciamentoNoticias
 
   useEffect(() => {
     let ativo = true
@@ -162,7 +172,18 @@ function Header() {
           {eAdmin && (
             <>
               <Link
-                to={PATHS.gerenciamentoAlunos}
+                to={PATHS.inicio}
+                className={`header__admin-link ${
+                  isPainelAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Painel da Coordenação"
+                aria-current={isPainelAtivo ? 'page' : undefined}
+              >
+                <span>Painel</span>
+              </Link>
+
+              <Link
+                to={`${PATHS.inicio}?aba=alunos`}
                 className={`header__admin-link ${
                   isAlunosAtivo ? 'header__admin-link--active' : ''
                 }`}
@@ -174,7 +195,7 @@ function Header() {
               </Link>
 
               <Link
-                to={PATHS.gerenciamentoTurmas}
+                to={`${PATHS.inicio}?aba=turmas`}
                 className={`header__admin-link ${
                   isTurmasAtivo ? 'header__admin-link--active' : ''
                 }`}
@@ -186,7 +207,7 @@ function Header() {
               </Link>
 
               <Link
-                to={PATHS.gerenciamentoNoticias}
+                to={`${PATHS.inicio}?aba=noticias`}
                 className={`header__admin-link ${
                   isGerenciamentoAtivo ? 'header__admin-link--active' : ''
                 }`}
@@ -199,16 +220,18 @@ function Header() {
             </>
           )}
 
-          <button
-            className="header__icon-btn"
-            title="Notificações"
-            aria-label="Notificações"
-            type="button"
-            onClick={() => navigate(PATHS.notificacoes)}
-          >
-            <BellIcon size={20} />
-            {temNaoLidas && <span className="header__badge-dot" />}
-          </button>
+          {!eAdmin && (
+            <button
+              className="header__icon-btn"
+              title="Notificações"
+              aria-label="Notificações"
+              type="button"
+              onClick={() => navigate(PATHS.notificacoes)}
+            >
+              <BellIcon size={20} />
+              {temNaoLidas && <span className="header__badge-dot" />}
+            </button>
+          )}
 
           <Link
             to={PATHS.ajuda}

@@ -11,6 +11,17 @@
   padding: 8px 16px 48px;
 }
 
+.gerenciamento-noticias--embedded {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.gerenciamento-noticias__embedded-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* ==========================================================================
    A. Cabeçalho
    ========================================================================== */

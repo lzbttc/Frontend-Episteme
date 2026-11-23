@@ -69,8 +69,8 @@ function extrairDiaMes(dataValor) {
   return { dia, mes }
 }
 
-function GerenciamentoNoticias() {
-  usePageTitle('Gerenciamento de Notícias')
+function GerenciamentoNoticias({ embedded = false }) {
+  usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Notícias')
   const { aluno, eAdmin } = useAuth()
   const usuarioId = aluno?.id
 
@@ -685,49 +685,65 @@ function GerenciamentoNoticias() {
   }, [tipoPublicacao, formInicioEm])
 
   return (
-    <div className="gerenciamento-noticias">
+    <div
+      className={`gerenciamento-noticias${embedded ? ' gerenciamento-noticias--embedded' : ''}`}
+    >
       {/* ====================================================================
           A. Cabeçalho Administrativo Refinado
           ==================================================================== */}
-      <header className="gerenciamento-noticias__header">
-        <Breadcrumb
-          items={[
-            { label: 'Portal Acadêmico', to: PATHS.inicio },
-            { label: 'Gerenciamento de Notícias' },
-          ]}
-        />
-
-        <div className="gerenciamento-noticias__header-body">
-          <div className="gerenciamento-noticias__header-info">
-            <div className="gerenciamento-noticias__title-group">
-              <h1 className="gerenciamento-noticias__title">
-                Gerenciamento de Notícias
-              </h1>
-              {eAdmin && (
-                <Badge variant="primary" size="sm">
-                  Coordenação
-                </Badge>
-              )}
-            </div>
-            <p className="gerenciamento-noticias__subtitle">
-              Cadastre, programe, edite e publique comunicados e informes oficiais
-              para toda a comunidade acadêmica.
-            </p>
-          </div>
-
-          <div className="gerenciamento-noticias__header-action">
-            <Button
-              variant="primary"
-              size="md"
-              onClick={abrirModalCriacao}
-              className="gerenciamento-noticias__btn-novo"
-            >
-              <MegaphoneIcon size={16} aria-hidden="true" />
-              <span>Novo Comunicado</span>
-            </Button>
-          </div>
+      {embedded ? (
+        <div className="gerenciamento-noticias__embedded-bar">
+          <Button
+            variant="primary"
+            size="md"
+            onClick={abrirModalCriacao}
+            className="gerenciamento-noticias__btn-novo"
+          >
+            <MegaphoneIcon size={16} aria-hidden="true" />
+            <span>Novo Comunicado</span>
+          </Button>
         </div>
-      </header>
+      ) : (
+        <header className="gerenciamento-noticias__header">
+          <Breadcrumb
+            items={[
+              { label: 'Portal Acadêmico', to: PATHS.inicio },
+              { label: 'Gerenciamento de Notícias' },
+            ]}
+          />
+
+          <div className="gerenciamento-noticias__header-body">
+            <div className="gerenciamento-noticias__header-info">
+              <div className="gerenciamento-noticias__title-group">
+                <h1 className="gerenciamento-noticias__title">
+                  Gerenciamento de Notícias
+                </h1>
+                {eAdmin && (
+                  <Badge variant="primary" size="sm">
+                    Coordenação
+                  </Badge>
+                )}
+              </div>
+              <p className="gerenciamento-noticias__subtitle">
+                Cadastre, programe, edite e publique comunicados e informes oficiais
+                para toda a comunidade acadêmica.
+              </p>
+            </div>
+
+            <div className="gerenciamento-noticias__header-action">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={abrirModalCriacao}
+                className="gerenciamento-noticias__btn-novo"
+              >
+                <MegaphoneIcon size={16} aria-hidden="true" />
+                <span>Novo Comunicado</span>
+              </Button>
+            </div>
+          </div>
+        </header>
+      )}
 
       {/* Alerta de sucesso flutuante / integrado */}
       {mensagemSucesso && (

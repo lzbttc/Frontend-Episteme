@@ -257,8 +257,8 @@ function GerenciadorAvisos({ avisos, onChange }) {
   )
 }
 
-function GerenciamentoTurmas() {
-  usePageTitle('Gerenciamento de Turmas')
+function GerenciamentoTurmas({ embedded = false }) {
+  usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Turmas')
   const { eAdmin } = useAuth()
   const { toast, showToast, clearToast } = useToast()
 
@@ -544,7 +544,9 @@ function GerenciamentoTurmas() {
   }
 
   return (
-    <div className="gerenciamento-turmas">
+    <div
+      className={`gerenciamento-turmas${embedded ? ' gerenciamento-turmas--embedded' : ''}`}
+    >
       {toast && (
         <Toast
           message={toast.message}
@@ -553,37 +555,47 @@ function GerenciamentoTurmas() {
         />
       )}
 
-      <header className="gerenciamento-turmas__header">
-        <Breadcrumb
-          items={[
-            { label: 'Portal Acadêmico', to: PATHS.inicio },
-            { label: 'Gerenciamento de Turmas' },
-          ]}
-        />
-        <div className="gerenciamento-turmas__header-body">
-          <div>
-            <div className="gerenciamento-turmas__title-group">
-              <h1 className="gerenciamento-turmas__title">
-                Gerenciamento de Turmas
-              </h1>
-              <Badge variant="soft" size="md">
-                {eAdmin ? 'Coordenação' : 'Docente'}
-              </Badge>
-            </div>
-            <p className="gerenciamento-turmas__subtitle">
-              {eAdmin
-                ? 'Crie, edite, vincule alunos e publique documentos e avisos nas turmas.'
-                : 'Atualize informações, documentos e avisos das turmas sob sua responsabilidade.'}
-            </p>
-          </div>
-
-          {eAdmin && (
+      {embedded ? (
+        eAdmin && (
+          <div className="gerenciamento-turmas__embedded-bar">
             <Button variant="primary" size="md" onClick={abrirModalNova}>
               + Nova turma
             </Button>
-          )}
-        </div>
-      </header>
+          </div>
+        )
+      ) : (
+        <header className="gerenciamento-turmas__header">
+          <Breadcrumb
+            items={[
+              { label: 'Portal Acadêmico', to: PATHS.inicio },
+              { label: 'Gerenciamento de Turmas' },
+            ]}
+          />
+          <div className="gerenciamento-turmas__header-body">
+            <div>
+              <div className="gerenciamento-turmas__title-group">
+                <h1 className="gerenciamento-turmas__title">
+                  Gerenciamento de Turmas
+                </h1>
+                <Badge variant="soft" size="md">
+                  {eAdmin ? 'Coordenação' : 'Docente'}
+                </Badge>
+              </div>
+              <p className="gerenciamento-turmas__subtitle">
+                {eAdmin
+                  ? 'Crie, edite, vincule alunos e publique documentos e avisos nas turmas.'
+                  : 'Atualize informações, documentos e avisos das turmas sob sua responsabilidade.'}
+              </p>
+            </div>
+
+            {eAdmin && (
+              <Button variant="primary" size="md" onClick={abrirModalNova}>
+                + Nova turma
+              </Button>
+            )}
+          </div>
+        </header>
+      )}
 
       <div className="gerenciamento-turmas__toolbar">
         <Input

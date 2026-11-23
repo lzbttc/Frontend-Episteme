@@ -48,8 +48,8 @@ function traduzirErroAluno(err, fallback) {
   return err.message || fallback
 }
 
-function GerenciamentoAlunos() {
-  usePageTitle('Gerenciamento de Alunos')
+function GerenciamentoAlunos({ embedded = false }) {
+  usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Alunos')
   const { toast, showToast, clearToast } = useToast()
 
   const [filtroStatus, setFiltroStatus] = useState('todos')
@@ -294,7 +294,9 @@ function GerenciamentoAlunos() {
   }
 
   return (
-    <div className="gerenciamento-alunos">
+    <div
+      className={`gerenciamento-alunos${embedded ? ' gerenciamento-alunos--embedded' : ''}`}
+    >
       {toast && (
         <Toast
           message={toast.message}
@@ -303,33 +305,41 @@ function GerenciamentoAlunos() {
         />
       )}
 
-      <header className="gerenciamento-alunos__header">
-        <Breadcrumb
-          items={[
-            { label: 'Portal Acadêmico', to: PATHS.inicio },
-            { label: 'Gerenciamento de Alunos' },
-          ]}
-        />
-        <div className="gerenciamento-alunos__header-body">
-          <div>
-            <div className="gerenciamento-alunos__title-group">
-              <h1 className="gerenciamento-alunos__title">
-                Gerenciamento de Alunos
-              </h1>
-              <Badge variant="soft" size="md">
-                Coordenação
-              </Badge>
-            </div>
-            <p className="gerenciamento-alunos__subtitle">
-              Cadastre, consulte, ative ou inative vínculos de alunos e cursos.
-            </p>
-          </div>
-
+      {embedded ? (
+        <div className="gerenciamento-alunos__embedded-bar">
           <Button variant="primary" size="md" onClick={abrirModalNovo}>
             + Novo aluno
           </Button>
         </div>
-      </header>
+      ) : (
+        <header className="gerenciamento-alunos__header">
+          <Breadcrumb
+            items={[
+              { label: 'Portal Acadêmico', to: PATHS.inicio },
+              { label: 'Gerenciamento de Alunos' },
+            ]}
+          />
+          <div className="gerenciamento-alunos__header-body">
+            <div>
+              <div className="gerenciamento-alunos__title-group">
+                <h1 className="gerenciamento-alunos__title">
+                  Gerenciamento de Alunos
+                </h1>
+                <Badge variant="soft" size="md">
+                  Coordenação
+                </Badge>
+              </div>
+              <p className="gerenciamento-alunos__subtitle">
+                Cadastre, consulte, ative ou inative vínculos de alunos e cursos.
+              </p>
+            </div>
+
+            <Button variant="primary" size="md" onClick={abrirModalNovo}>
+              + Novo aluno
+            </Button>
+          </div>
+        </header>
+      )}
 
       {aviso503 && (
         <div

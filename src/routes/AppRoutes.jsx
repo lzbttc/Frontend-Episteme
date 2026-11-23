@@ -2,10 +2,13 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import MainLayout from '../layouts/MainLayout/MainLayout'
 import ProtectedRoute from './ProtectedRoute'
 import AdminRoute from './AdminRoute'
+import StudentRoute from './StudentRoute'
+import { useAuth } from '../hooks/useAuth'
 import ScrollToTop from '../components/ScrollToTop/ScrollToTop'
 
 import Login from '../pages/Login/Login'
 import PaginaInicial from '../pages/PaginaInicial/PaginaInicial'
+import PainelCoordenacao from '../pages/PainelCoordenacao/PainelCoordenacao'
 import TurmaVirtual from '../pages/TurmaVirtual/TurmaVirtual'
 import MinhasDisciplinas from '../pages/MinhasDisciplinas/MinhasDisciplinas'
 import GradeHorarios from '../pages/GradeHorarios/GradeHorarios'
@@ -26,6 +29,11 @@ import ComprovanteSolicitacao from '../pages/Matricula/ComprovanteSolicitacao'
 import MinhasSolicitacoes from '../pages/Matricula/MinhasSolicitacoes'
 
 import { PATHS } from './paths'
+
+function HomeRoute() {
+  const { eAdmin } = useAuth()
+  return eAdmin ? <PainelCoordenacao /> : <PaginaInicial />
+}
 
 function MatriculaLayout() {
   return (
@@ -57,11 +65,15 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         >
-          <Route path={PATHS.inicio} element={<PaginaInicial />} />
+          <Route path={PATHS.inicio} element={<HomeRoute />} />
           <Route path={PATHS.noticias} element={<NoticiasEstudante />} />
           <Route
             path={PATHS.minhasDisciplinas}
-            element={<MinhasDisciplinas />}
+            element={
+              <StudentRoute>
+                <MinhasDisciplinas />
+              </StudentRoute>
+            }
           />
           <Route
             path={PATHS.gradeHorarios}
@@ -69,7 +81,11 @@ function AppRoutes() {
           />
           <Route
             path={PATHS.proximosCompromissos}
-            element={<ProximosCompromissos />}
+            element={
+              <StudentRoute>
+                <ProximosCompromissos />
+              </StudentRoute>
+            }
           />
 
           {/* Turma Virtual */}
@@ -118,7 +134,11 @@ function AppRoutes() {
           {/* Menu de Notificações */}
           <Route
             path={PATHS.notificacoes}
-            element={<NotificacoesEstudante />}
+            element={
+              <StudentRoute>
+                <NotificacoesEstudante />
+              </StudentRoute>
+            }
           />
 
           {/* Meu Perfil */}
@@ -128,7 +148,13 @@ function AppRoutes() {
           />
 
           {/* Módulo de Solicitação de Matrícula */}
-          <Route element={<MatriculaLayout />}>
+          <Route
+            element={
+              <StudentRoute>
+                <MatriculaLayout />
+              </StudentRoute>
+            }
+          >
             <Route path={PATHS.matricula} element={<SelecaoTurmas />} />
             <Route path={PATHS.matriculaRevisao} element={<RevisaoSolicitacao />} />
             <Route path="/matricula/comprovante" element={<ComprovanteSolicitacao />} />
