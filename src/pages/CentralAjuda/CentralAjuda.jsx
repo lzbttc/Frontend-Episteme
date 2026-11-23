@@ -69,42 +69,6 @@ const CANAIS_ATENDIMENTO = [
   },
 ]
 
-const PLANTOES_INFORMATIVOS = [
-  {
-    id: 'presencial',
-    tipo: 'Atendimento Presencial',
-    localizacao: 'Bloco Central',
-    periodo: 'Seg a Sex',
-    titulo: '08:00 às 20:00 (Bloco Central)',
-    descricao:
-      'Balcão presencial aberto para entrega de documentos físicos, atestados de frequência e esclarecimento de dúvidas.',
-    detalhes:
-      'Atendimento realizado por ordem de chegada no guichê da Secretaria Central. Leve documento de identificação com foto.',
-  },
-  {
-    id: 'digital',
-    tipo: 'Canal Digital',
-    localizacao: 'E-mail Oficial',
-    periodo: 'Até 24h úteis',
-    titulo: 'Retorno de Solicitações',
-    descricao:
-      'Demandas enviadas por e-mail oficial recebem número de protocolo institucional e resposta em até 24 horas úteis.',
-    detalhes:
-      'Ao enviar mensagens aos canais oficiais, informe seu nome completo e número de matrícula para agilizar a triagem.',
-  },
-  {
-    id: 'semestre',
-    tipo: 'Semestre Letivo',
-    localizacao: 'Período 2026.2',
-    periodo: 'Vigente',
-    titulo: 'Calendário e Ajustes',
-    descricao:
-      'Prazos regimentais de cancelamento, matrícula e ajuste de disciplinas em pleno cumprimento do calendário acadêmico.',
-    detalhes:
-      'Fique atento às notificações na Central de Notificações para acompanhar as datas limites dos requerimentos.',
-  },
-]
-
 function normalizarTexto(texto = '') {
   return String(texto)
     .normalize('NFD')
@@ -129,7 +93,6 @@ function CentralAjuda() {
   const [openFaqIds, setOpenFaqIds] = useState([])
   const [toastMessage, setToastMessage] = useState('')
   const [activeCanalModal, setActiveCanalModal] = useState(null)
-  const [activePlantaoModal, setActivePlantaoModal] = useState(null)
 
   const showToast = useCallback((message) => {
     setToastMessage(message)
@@ -161,7 +124,6 @@ function CentralAjuda() {
     function handleKeyDown(e) {
       if (e.key === 'Escape') {
         setActiveCanalModal(null)
-        setActivePlantaoModal(null)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -613,76 +575,36 @@ function CentralAjuda() {
         )}
       </section>
 
-      {/* 4. Seção de Apoio Simétrica (2 Colunas) */}
+      {/* 4. Canais de Atendimento (100% de largura, 3 colunas) */}
       <section
-        className="central-ajuda__support-grid"
-        aria-label="Canais de Atendimento e Plantão"
+        className="central-ajuda__quick-access-card"
+        aria-label="Canais de Atendimento"
       >
-        <div className="central-ajuda__quick-access-card">
-          <SectionHeading
-            title="Canais de Atendimento"
-            subtitle="Contatos institucionais para suporte e secretaria"
-            className="central-ajuda__section-header"
-          />
+        <SectionHeading
+          title="Canais de Atendimento"
+          subtitle="Contatos institucionais para suporte e secretaria"
+          className="central-ajuda__section-header"
+        />
 
-          <div className="central-ajuda__quick-action-tiles">
-            {CANAIS_ATENDIMENTO.map((canal) => (
-              <button
-                key={canal.id}
-                type="button"
-                className="central-ajuda__tile-btn"
-                onClick={() => setActiveCanalModal(canal)}
-                title={`Abrir detalhes de contato: ${canal.nome}`}
-              >
-                <div className="central-ajuda__tile-texts">
-                  <span className="central-ajuda__tile-title">
-                    {canal.nome}
-                  </span>
-                  <span className="central-ajuda__tile-sub">
-                    {canal.email}
-                  </span>
-                </div>
-                <span className="central-ajuda__tile-badge">
-                  {canal.badge}
+        <div className="central-ajuda__quick-action-tiles">
+          {CANAIS_ATENDIMENTO.map((canal) => (
+            <button
+              key={canal.id}
+              type="button"
+              className="central-ajuda__tile-btn"
+              onClick={() => setActiveCanalModal(canal)}
+              title={`Abrir detalhes de contato: ${canal.nome}`}
+            >
+              <div className="central-ajuda__tile-texts">
+                <span className="central-ajuda__tile-title">
+                  {canal.nome}
                 </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="central-ajuda__recent-notices-card">
-          <SectionHeading
-            title="Plantão & Prazos"
-            subtitle="Horários presenciais e calendário vigente"
-            className="central-ajuda__section-header"
-          />
-
-          <div className="central-ajuda__notices-list">
-            {PLANTOES_INFORMATIVOS.map((plantao) => (
-              <button
-                key={plantao.id}
-                type="button"
-                className="central-ajuda__notice-item-btn"
-                onClick={() => setActivePlantaoModal(plantao)}
-                title="Clique para ver informações completas do plantão"
-              >
-                <div className="central-ajuda__notice-item-top">
-                  <span className="central-ajuda__notice-course">
-                    {plantao.tipo}
-                  </span>
-                  <span className="central-ajuda__notice-time">
-                    {plantao.periodo}
-                  </span>
-                </div>
-                <h3 className="central-ajuda__notice-item-title">
-                  {plantao.titulo}
-                </h3>
-                <p className="central-ajuda__notice-item-desc">
-                  {plantao.descricao}
-                </p>
-              </button>
-            ))}
-          </div>
+                <span className="central-ajuda__tile-sub">
+                  {canal.email}
+                </span>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
@@ -768,61 +690,6 @@ function CentralAjuda() {
                 }}
               >
                 Copiar e-mail
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Plantão & Prazos */}
-      {activePlantaoModal && (
-        <div
-          className="central-ajuda__modal-overlay"
-          onClick={() => setActivePlantaoModal(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="central-ajuda__modal-content"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="central-ajuda__modal-header">
-              <div>
-                <span className="central-ajuda__modal-badge">
-                  {activePlantaoModal.tipo} • {activePlantaoModal.localizacao}
-                </span>
-                <h3 className="central-ajuda__modal-title">
-                  {activePlantaoModal.titulo}
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="central-ajuda__modal-close"
-                onClick={() => setActivePlantaoModal(null)}
-                aria-label="Fechar modal"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="central-ajuda__modal-body">
-              <p>{activePlantaoModal.descricao}</p>
-              <div className="central-ajuda__modal-quick-info">
-                <strong>Orientações regimentais:</strong>{' '}
-                {activePlantaoModal.detalhes}
-              </div>
-            </div>
-
-            <div className="central-ajuda__modal-footer">
-              <button
-                type="button"
-                className="central-ajuda__modal-btn-primary"
-                onClick={() => {
-                  setActivePlantaoModal(null)
-                  showToast('Informações confirmadas!')
-                }}
-              >
-                Entendido
               </button>
             </div>
           </div>
