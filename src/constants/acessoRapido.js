@@ -11,7 +11,7 @@ export const ACESSO_RAPIDO_INICIO = [
     title: 'Coordenação',
     description: 'Canal direto e dúvidas',
     icon: 'message',
-    href: '#qa3',
+    href: '/ajuda',
   },
 ]
 
@@ -21,12 +21,6 @@ export const ACESSO_RAPIDO_DISCIPLINAS = [
     title: 'Grade de Horários',
     subtitle: 'Cronograma semanal unificado',
     actionKey: 'grade-horarios',
-  },
-  {
-    id: 'boletim',
-    title: 'Boletim Escolar Oficial',
-    subtitle: 'Emitir histórico e notas com chave',
-    actionKey: 'boletim-oficial',
   },
   {
     id: 'ajuste',
