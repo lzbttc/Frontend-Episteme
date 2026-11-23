@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
 import Button from '../../components/Button/Button'
-import { CalendarIcon, MapPinIcon, ClockIcon } from '../../components/icons'
+import { MapPinIcon, ClockIcon } from '../../components/icons'
 import { PATHS, turmaPath } from '../../routes/paths'
 import { useAuth } from '../../hooks/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -357,9 +357,6 @@ function GradeHorarios() {
         </div>
       ) : horariosAtivos.length === 0 ? (
         <div className="grade-horarios__empty">
-          <div className="grade-horarios__empty-icon" aria-hidden="true">
-            <CalendarIcon size={24} />
-          </div>
           <h2 className="grade-horarios__empty-title">
             Nenhuma aula cadastrada para esta semana.
           </h2>

@@ -5,7 +5,6 @@ import {
   CheckCircleIcon,
   ChevronRightSmallIcon,
   SearchIcon,
-  SearchSlashIcon,
   UserFilledIcon,
   ClockSolidIcon,
   ZapOutlineIcon,
@@ -260,9 +259,6 @@ function MinhasDisciplinas() {
         >
           {filteredDisciplines.length === 0 ? (
             <div className="minhas-disciplinas__empty-state">
-              <div className="minhas-disciplinas__empty-icon">
-                <SearchSlashIcon size={48} />
-              </div>
               <h3 className="minhas-disciplinas__empty-title">
                 Nenhuma disciplina encontrada
               </h3>

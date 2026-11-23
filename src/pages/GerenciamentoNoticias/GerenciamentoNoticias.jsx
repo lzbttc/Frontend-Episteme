@@ -899,12 +899,6 @@ function GerenciamentoNoticias() {
         ) : comunicadosFiltrados.length === 0 ? (
           /* Estado Vazio */
           <div className="gerenciamento-noticias__empty">
-            <div
-              className="gerenciamento-noticias__empty-icon"
-              aria-hidden="true"
-            >
-              <MegaphoneIcon size={32} />
-            </div>
             <h2 className="gerenciamento-noticias__empty-title">
               Nenhum comunicado encontrado
             </h2>

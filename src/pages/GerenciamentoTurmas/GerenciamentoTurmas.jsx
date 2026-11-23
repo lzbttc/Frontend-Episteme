@@ -9,7 +9,6 @@ import {
   EditIcon,
   TrashIcon,
   LockIcon,
-  BookOpenIcon,
 } from '../../components/icons'
 import { PATHS } from '../../routes/paths'
 import { useAuth } from '../../hooks/useAuth'
@@ -608,7 +607,6 @@ function GerenciamentoTurmas() {
         </div>
       ) : turmasFiltradas.length === 0 ? (
         <div className="gerenciamento-turmas__empty">
-          <BookOpenIcon size={28} />
           <h2>Nenhuma turma encontrada</h2>
           <p>Nenhuma turma corresponde aos critérios atuais.</p>
         </div>

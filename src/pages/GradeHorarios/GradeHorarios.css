@@ -366,23 +366,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
-  gap: 10px;
+  gap: 6px;
   padding: 48px 24px;
   background-color: var(--color-surface-warm);
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.grade-horarios__empty-icon {
-  width: 52px;
-  height: 52px;
   border-radius: var(--radius-md);
-  background-color: var(--color-surface-soft);
-  color: var(--color-text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .grade-horarios__empty-title {
@@ -396,6 +386,8 @@
   margin: 0;
   font-size: 0.875rem;
   color: var(--color-text-secondary);
+  max-width: 440px;
+  line-height: 1.5;
 }
 
 @media (max-width: 1024px) {

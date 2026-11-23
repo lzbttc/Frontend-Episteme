@@ -304,24 +304,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
-  gap: 10px;
+  gap: 6px;
   padding: 48px 24px;
   background-color: var(--color-surface-warm);
   border: 1px dashed var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   color: var(--color-text-secondary);
 }
 
 .gerenciamento-alunos__empty h2 {
   margin: 0;
   font-size: 1rem;
+  font-weight: 700;
   color: var(--color-text);
 }
 
 .gerenciamento-alunos__empty p {
   margin: 0;
   font-size: 0.875rem;
+  max-width: 440px;
+  line-height: 1.5;
 }
 
 @media (max-width: 768px) {

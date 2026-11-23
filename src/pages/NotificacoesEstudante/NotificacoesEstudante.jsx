@@ -7,11 +7,9 @@ import SectionHeading from '../../components/SectionHeading/SectionHeading'
 import Button from '../../components/Button/Button'
 import DateTile from '../../components/DateTile/DateTile'
 import {
-  BellIcon,
   CheckIcon,
   ChevronRightSmallIcon,
   SearchIcon,
-  SearchSlashIcon,
 } from '../../components/icons'
 import './NotificacoesEstudante.css'
 
@@ -228,13 +226,6 @@ export default function NotificacoesEstudante() {
 
         {filteredNotificacoes.length === 0 ? (
           <div className="notificacoes-estudante__empty">
-            <div className="notificacoes-estudante__empty-icon">
-              {notificacoes.length === 0 ? (
-                <BellIcon size={28} />
-              ) : (
-                <SearchSlashIcon size={36} />
-              )}
-            </div>
             <h3>
               {notificacoes.length === 0
                 ? 'Nenhuma notificação encontrada'

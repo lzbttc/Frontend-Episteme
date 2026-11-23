@@ -7,7 +7,6 @@ import { obterMinhasSolicitacoes } from '../../services/matriculaService'
 import Button from '../../components/Button/Button'
 import {
   ChevronRightSmallIcon,
-  FileTextIcon,
   EditIcon,
 } from '../../components/icons'
 import './MinhasSolicitacoes.css'
@@ -163,7 +162,6 @@ export default function MinhasSolicitacoes() {
           <div className="minhas-solicitacoes-loading">Carregando solicitações...</div>
         ) : solicitacoes.length === 0 ? (
           <div className="minhas-solicitacoes-empty">
-            <FileTextIcon size={32} />
             <p className="minhas-solicitacoes-empty-text">Nenhuma solicitação encontrada.</p>
             <Button variant="outline" size="sm" onClick={() => navigate(PATHS.matricula)}>
               <span>Nova solicitação</span>

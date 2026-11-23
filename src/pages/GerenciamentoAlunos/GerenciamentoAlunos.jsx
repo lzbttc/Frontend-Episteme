@@ -5,7 +5,7 @@ import Button from '../../components/Button/Button'
 import Input from '../../components/Input/Input'
 import Modal from '../../components/Modal/Modal'
 import Toast from '../../components/Toast/Toast'
-import { EditIcon, TrashIcon, UserIcon } from '../../components/icons'
+import { EditIcon, TrashIcon } from '../../components/icons'
 import { PATHS } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useToast } from '../../hooks/useToast'
@@ -433,7 +433,6 @@ function GerenciamentoAlunos() {
         </div>
       ) : listaExibida.length === 0 ? (
         <div className="gerenciamento-alunos__empty">
-          <UserIcon size={28} />
           <h2>Nenhum aluno encontrado</h2>
           <p>
             Cadastre um novo aluno ou ajuste os filtros e critérios de busca.
