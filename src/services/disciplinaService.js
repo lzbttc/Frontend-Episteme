@@ -116,18 +116,26 @@ async function listarConcluidas() {
   return resposta.disciplinas.map(mapearHistorico)
 }
 
+function filtrarEmAndamento(emAndamento, concluidas) {
+  const idsConcluidas = new Set(concluidas.map((d) => d.id))
+  return emAndamento.filter((d) => !idsConcluidas.has(d.id))
+}
+
 export async function listarDisciplinas(status = 'todas') {
-  if (status === 'em-andamento') {
-    return listarEmAndamento()
-  }
   if (status === 'concluida') {
     return listarConcluidas()
   }
 
-  const [emAndamento, concluidas] = await Promise.all([
+  const [emAndamentoBruto, concluidas] = await Promise.all([
     listarEmAndamento(),
     listarConcluidas(),
   ])
+  const emAndamento = filtrarEmAndamento(emAndamentoBruto, concluidas)
+
+  if (status === 'em-andamento') {
+    return emAndamento
+  }
+
   return [...emAndamento, ...concluidas]
 }
 

@@ -19,7 +19,7 @@ function ProximosCompromissos() {
   const [busca, setBusca] = useState('')
 
   const carregar = useCallback(() => listarCompromissos(limite), [limite])
-  const { data, loading, error, execute } = useAsyncData(carregar)
+  const { data, loading, error, execute } = useAsyncData(carregar, [carregar])
 
   const compromissos = useMemo(() => (Array.isArray(data) ? data : []), [data])
 

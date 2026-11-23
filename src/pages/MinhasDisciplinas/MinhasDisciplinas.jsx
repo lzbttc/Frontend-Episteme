@@ -288,7 +288,7 @@ function MinhasDisciplinas() {
 
                 return (
                   <article
-                    key={disc.id}
+                    key={`${disc.status}-${disc.id}`}
                     className={`minhas-disciplinas__card ${
                       isCompleted ? 'minhas-disciplinas__card--completed' : ''
                     }`}
