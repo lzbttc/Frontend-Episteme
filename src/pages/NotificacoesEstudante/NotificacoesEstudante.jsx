@@ -33,21 +33,6 @@ export default function NotificacoesEstudante() {
   const [activeTab, setActiveTab] = useState('todas') // 'todas' | 'nao-lidas' | 'pendencias' | 'comunicados'
   const [searchTerm, setSearchTerm] = useState('')
 
-  const formatarData = (dataStr) => {
-    if (!dataStr) return ''
-    const data = new Date(dataStr)
-    const temHora = dataStr.includes('T')
-    return temHora
-      ? data.toLocaleString('pt-BR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : data.toLocaleDateString('pt-BR')
-  }
-
   const filteredNotificacoes = useMemo(() => {
     const byTab =
       activeTab === 'nao-lidas'
@@ -316,11 +301,6 @@ export default function NotificacoesEstudante() {
                             (item.situacao === 'vencida'
                               ? 'Vencida'
                               : 'Prazo próximo')}
-                        </span>
-                      )}
-                      {!item.isDisciplina && item.temDataCriacaoApi && (
-                        <span className="notificacoes-estudante__item-date">
-                          {formatarData(item.data)}
                         </span>
                       )}
                     </div>

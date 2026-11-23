@@ -178,12 +178,6 @@ function PaginaInicial() {
               <EventCard event={event} />
             ) : (
               <div className="pagina-inicial__compromisso-empty">
-                <div
-                  className="pagina-inicial__compromisso-empty-icon"
-                  aria-hidden="true"
-                >
-                  <CalendarIcon size={20} />
-                </div>
                 <div className="pagina-inicial__compromisso-empty-text">
                   <p className="pagina-inicial__compromisso-empty-title">
                     Nenhum compromisso próximo

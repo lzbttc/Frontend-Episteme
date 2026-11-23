@@ -358,15 +358,15 @@
 }
 
 /* Tags 100% monocromáticas quando lida */
-.notificacoes-estudante__item--read .notificacoes-estudante__tag--disciplina {
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--disciplina,
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--institucional {
   background-color: var(--color-text-secondary);
   color: var(--color-surface);
   border: 1px solid transparent;
 }
 
 .notificacoes-estudante__item--read .notificacoes-estudante__tag--vencida,
-.notificacoes-estudante__item--read .notificacoes-estudante__tag--pendente,
-.notificacoes-estudante__item--read .notificacoes-estudante__tag--institucional {
+.notificacoes-estudante__item--read .notificacoes-estudante__tag--pendente {
   background-color: transparent;
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border);
@@ -410,15 +410,11 @@
   white-space: nowrap;
 }
 
-.notificacoes-estudante__tag--disciplina {
+.notificacoes-estudante__tag--disciplina,
+.notificacoes-estudante__tag--institucional {
   background-color: var(--color-primary);
   color: var(--color-surface);
-}
-
-.notificacoes-estudante__tag--institucional {
-  background-color: rgba(59, 130, 246, 0.08);
-  color: var(--color-primary-dark);
-  border: 1px solid rgba(59, 130, 246, 0.2);
+  border: 1px solid transparent;
 }
 
 .notificacoes-estudante__tag--vencida {
@@ -429,11 +425,6 @@
 .notificacoes-estudante__tag--pendente {
   background-color: var(--color-surface-soft);
   color: var(--color-text);
-}
-
-.notificacoes-estudante__item-date {
-  font-size: 0.75rem;
-  color: var(--color-text-secondary);
 }
 
 .notificacoes-estudante__item-title {

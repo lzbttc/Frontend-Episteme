@@ -500,25 +500,13 @@
 
 .pagina-inicial__compromisso-empty {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 24px;
   border-radius: var(--radius-md);
   background-color: rgba(255, 255, 255, 0.08);
   border: 1px dashed rgba(255, 255, 255, 0.28);
-  min-height: 96px;
-}
-
-.pagina-inicial__compromisso-empty-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background-color: rgba(255, 255, 255, 0.14);
-  color: var(--color-surface);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  min-height: 92px;
 }
 
 .pagina-inicial__compromisso-empty-text {
