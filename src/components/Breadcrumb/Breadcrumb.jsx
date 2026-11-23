@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+import { ChevronRightSmallIcon } from '../icons'
 import './Breadcrumb.css'
 
 function Breadcrumb({ items, className = '' }) {
@@ -21,9 +23,15 @@ function Breadcrumb({ items, className = '' }) {
               ) : (
                 <>
                   {item.to ? (
-                    <a href={item.to} className="breadcrumb__link">
-                      {item.label}
-                    </a>
+                    item.to.startsWith('/') ? (
+                      <Link to={item.to} className="breadcrumb__link">
+                        {item.label}
+                      </Link>
+                    ) : (
+                      <a href={item.to} className="breadcrumb__link">
+                        {item.label}
+                      </a>
+                    )
                   ) : item.onClick ? (
                     <button
                       type="button"
@@ -36,7 +44,7 @@ function Breadcrumb({ items, className = '' }) {
                     <span className="breadcrumb__text">{item.label}</span>
                   )}
                   <span className="breadcrumb__separator" aria-hidden="true">
-                    /
+                    <ChevronRightSmallIcon size={12} />
                   </span>
                 </>
               )}

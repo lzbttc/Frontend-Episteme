@@ -40,6 +40,12 @@
   color: var(--color-primary-dark);
 }
 
+.turma-virtual__breadcrumb-separator {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+
 .turma-virtual__breadcrumb [aria-current='page'] {
   color: var(--color-text);
   font-weight: 600;
@@ -144,7 +150,6 @@
   padding: 12px 16px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-left: 3px solid var(--color-primary);
   border-radius: var(--radius-md);
 }
 

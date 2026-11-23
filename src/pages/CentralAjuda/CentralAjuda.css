@@ -369,7 +369,6 @@
 .central-ajuda__guide-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-primary);
   border-radius: 16px;
   padding: 24px 28px;
   box-shadow: var(--shadow-sm);
@@ -876,11 +875,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* Remoção da borda lateral azul ruidosa nos FAQs */
-.central-ajuda .accordion__item--highlighted {
-  border-left: 1px solid var(--color-border);
-}
-
 .central-ajuda__notice-item-btn:active {
   transform: scale(var(--press-scale));
 }
@@ -1030,8 +1024,8 @@
 .central-ajuda__modal-quick-info {
   padding: 12px;
   background-color: var(--color-background);
-  border-left: 3px solid var(--color-primary);
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
 }

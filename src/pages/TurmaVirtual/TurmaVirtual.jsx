@@ -11,6 +11,7 @@ import NoticeCard from '../../components/NoticeCard/NoticeCard'
 import ResourceItem from '../../components/ResourceItem/ResourceItem'
 import SectionHeading from '../../components/SectionHeading/SectionHeading'
 import {
+  ChevronRightSmallIcon,
   UserFilledIcon,
   ClockSolidIcon,
   BuildingIcon,
@@ -164,11 +165,26 @@ function TurmaVirtual() {
       <section className="turma-virtual__course-card">
         <nav className="turma-virtual__breadcrumb" aria-label="Navegação">
           <Link to={PATHS.inicio}>Portal Acadêmico</Link>
-          <span aria-hidden="true">›</span>
+          <span
+            className="turma-virtual__breadcrumb-separator"
+            aria-hidden="true"
+          >
+            <ChevronRightSmallIcon size={10} />
+          </span>
           <Link to={PATHS.minhasDisciplinas}>Minhas disciplinas</Link>
-          <span aria-hidden="true">›</span>
+          <span
+            className="turma-virtual__breadcrumb-separator"
+            aria-hidden="true"
+          >
+            <ChevronRightSmallIcon size={10} />
+          </span>
           <span>{discipline.name}</span>
-          <span aria-hidden="true">›</span>
+          <span
+            className="turma-virtual__breadcrumb-separator"
+            aria-hidden="true"
+          >
+            <ChevronRightSmallIcon size={10} />
+          </span>
           <span aria-current="page">Turma {discipline.semester}</span>
         </nav>
 

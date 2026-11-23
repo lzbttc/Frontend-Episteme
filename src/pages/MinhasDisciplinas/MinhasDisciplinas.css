@@ -880,8 +880,8 @@
   margin-top: 16px;
   padding: 12px;
   background-color: var(--color-background);
-  border-left: 3px solid var(--color-primary);
-  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   font-size: 0.8125rem;
   color: var(--color-text-secondary);
 }
