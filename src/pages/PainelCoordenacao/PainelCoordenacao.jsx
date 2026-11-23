@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
 import Button from '../../components/Button/Button'
@@ -25,8 +25,27 @@ function PainelCoordenacao() {
   const abaParam = searchParams.get('aba')
   const abaAtiva = ABAS_VALIDAS.includes(abaParam) ? abaParam : 'visao-geral'
 
+  const [abasMontadas, setAbasMontadas] = useState(() => new Set([abaAtiva]))
+
+  useEffect(() => {
+    if (abasMontadas.has(abaAtiva)) return
+    let ativo = true
+    Promise.resolve().then(() => {
+      if (!ativo) return
+      setAbasMontadas((prev) =>
+        prev.has(abaAtiva) ? prev : new Set([...prev, abaAtiva])
+      )
+    })
+    return () => {
+      ativo = false
+    }
+  }, [abaAtiva, abasMontadas])
+
   const selecionarAba = useCallback(
     (aba) => {
+      setAbasMontadas((prev) =>
+        prev.has(aba) ? prev : new Set([...prev, aba])
+      )
       if (aba === 'visao-geral') {
         setSearchParams({}, { replace: true })
       } else {
@@ -47,7 +66,10 @@ function PainelCoordenacao() {
     return { alunos, turmas, comunicados }
   }, [])
 
-  const { data, loading } = useAsyncData(carregarResumo, [carregarResumo])
+  const { data, loading, execute: recarregarResumo } = useAsyncData(
+    carregarResumo,
+    [carregarResumo]
+  )
 
   const kpis = useMemo(() => {
     const alunos = Array.isArray(data?.alunos) ? data.alunos : []
@@ -124,128 +146,156 @@ function PainelCoordenacao() {
         </Button>
       </div>
 
-      {abaAtiva === 'visao-geral' && (
-        <>
-          <section
-            className="painel-coordenacao__kpi-grid"
-            aria-label="Indicadores da coordenação"
-          >
-            <article className="painel-coordenacao__kpi-card">
-              <span className="painel-coordenacao__kpi-label">Alunos</span>
-              <p className="painel-coordenacao__kpi-value">
-                {loading ? '—' : kpis.totalAlunos}
-              </p>
-              <p className="painel-coordenacao__kpi-meta">
-                {loading
-                  ? 'Carregando...'
-                  : `${kpis.alunosAtivos} ativos no período`}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="painel-coordenacao__kpi-action"
-                onClick={() => selecionarAba('alunos')}
-              >
-                <span>Gerenciar alunos</span>
-                <ArrowRightIcon size={12} />
-              </Button>
-            </article>
+      <div
+        className="painel-coordenacao__tab-panel"
+        hidden={abaAtiva !== 'visao-geral'}
+        aria-hidden={abaAtiva !== 'visao-geral'}
+      >
+        <section
+          className="painel-coordenacao__kpi-grid"
+          aria-label="Indicadores da coordenação"
+        >
+          <article className="painel-coordenacao__kpi-card">
+            <span className="painel-coordenacao__kpi-label">Alunos</span>
+            <p className="painel-coordenacao__kpi-value">
+              {loading ? '—' : kpis.totalAlunos}
+            </p>
+            <p className="painel-coordenacao__kpi-meta">
+              {loading
+                ? 'Carregando...'
+                : `${kpis.alunosAtivos} ativos no período`}
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="painel-coordenacao__kpi-action"
+              onClick={() => selecionarAba('alunos')}
+            >
+              <span>Gerenciar alunos</span>
+              <ArrowRightIcon size={12} />
+            </Button>
+          </article>
 
-            <article className="painel-coordenacao__kpi-card">
-              <span className="painel-coordenacao__kpi-label">Turmas</span>
-              <p className="painel-coordenacao__kpi-value">
-                {loading ? '—' : kpis.totalTurmas}
-              </p>
-              <p className="painel-coordenacao__kpi-meta">
-                {loading
-                  ? 'Carregando...'
-                  : `${kpis.totalVagas} vagas totais ofertadas`}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="painel-coordenacao__kpi-action"
-                onClick={() => selecionarAba('turmas')}
-              >
-                <span>Gerenciar turmas</span>
-                <ArrowRightIcon size={12} />
-              </Button>
-            </article>
+          <article className="painel-coordenacao__kpi-card">
+            <span className="painel-coordenacao__kpi-label">Turmas</span>
+            <p className="painel-coordenacao__kpi-value">
+              {loading ? '—' : kpis.totalTurmas}
+            </p>
+            <p className="painel-coordenacao__kpi-meta">
+              {loading
+                ? 'Carregando...'
+                : `${kpis.totalVagas} vagas totais ofertadas`}
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="painel-coordenacao__kpi-action"
+              onClick={() => selecionarAba('turmas')}
+            >
+              <span>Gerenciar turmas</span>
+              <ArrowRightIcon size={12} />
+            </Button>
+          </article>
 
-            <article className="painel-coordenacao__kpi-card">
-              <span className="painel-coordenacao__kpi-label">Comunicados</span>
-              <p className="painel-coordenacao__kpi-value">
-                {loading ? '—' : kpis.totalComunicados}
-              </p>
-              <p className="painel-coordenacao__kpi-meta">
-                {loading
-                  ? 'Carregando...'
-                  : `${kpis.publicados} publicados • ${kpis.rascunhos} rascunhos`}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                className="painel-coordenacao__kpi-action"
-                onClick={() => selecionarAba('noticias')}
-              >
-                <span>Gerenciar notícias</span>
-                <ArrowRightIcon size={12} />
-              </Button>
-            </article>
-          </section>
+          <article className="painel-coordenacao__kpi-card">
+            <span className="painel-coordenacao__kpi-label">Comunicados</span>
+            <p className="painel-coordenacao__kpi-value">
+              {loading ? '—' : kpis.totalComunicados}
+            </p>
+            <p className="painel-coordenacao__kpi-meta">
+              {loading
+                ? 'Carregando...'
+                : `${kpis.publicados} publicados • ${kpis.rascunhos} rascunhos`}
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="painel-coordenacao__kpi-action"
+              onClick={() => selecionarAba('noticias')}
+            >
+              <span>Gerenciar notícias</span>
+              <ArrowRightIcon size={12} />
+            </Button>
+          </article>
+        </section>
 
-          <section className="painel-coordenacao__quick-card">
-            <SectionHeading
-              title="Ações rápidas"
-              subtitle="Atalhos diretos para rotinas da coordenação"
-            />
-            <div className="painel-coordenacao__quick-grid">
-              <button
-                type="button"
-                className="painel-coordenacao__quick-btn"
-                onClick={() => selecionarAba('alunos')}
-              >
-                <span className="painel-coordenacao__quick-title">
-                  Cadastrar e consultar alunos
-                </span>
-                <span className="painel-coordenacao__quick-sub">
-                  Vínculos de matrícula e status
-                </span>
-              </button>
+        <section className="painel-coordenacao__quick-card">
+          <SectionHeading
+            title="Ações rápidas"
+            subtitle="Atalhos diretos para rotinas da coordenação"
+          />
+          <div className="painel-coordenacao__quick-grid">
+            <button
+              type="button"
+              className="painel-coordenacao__quick-btn"
+              onClick={() => selecionarAba('alunos')}
+            >
+              <span className="painel-coordenacao__quick-title">
+                Cadastrar e consultar alunos
+              </span>
+              <span className="painel-coordenacao__quick-sub">
+                Vínculos de matrícula e status
+              </span>
+            </button>
 
-              <button
-                type="button"
-                className="painel-coordenacao__quick-btn"
-                onClick={() => selecionarAba('turmas')}
-              >
-                <span className="painel-coordenacao__quick-title">
-                  Organizar turmas e avisos
-                </span>
-                <span className="painel-coordenacao__quick-sub">
-                  Ensalamento, docentes e documentos
-                </span>
-              </button>
+            <button
+              type="button"
+              className="painel-coordenacao__quick-btn"
+              onClick={() => selecionarAba('turmas')}
+            >
+              <span className="painel-coordenacao__quick-title">
+                Organizar turmas e avisos
+              </span>
+              <span className="painel-coordenacao__quick-sub">
+                Ensalamento, docentes e documentos
+              </span>
+            </button>
 
-              <button
-                type="button"
-                className="painel-coordenacao__quick-btn"
-                onClick={() => navigate(PATHS.gradeHorarios)}
-              >
-                <span className="painel-coordenacao__quick-title">
-                  Consultar Grade de Horários
-                </span>
-                <span className="painel-coordenacao__quick-sub">
-                  Horários por professor ou aluno
-                </span>
-              </button>
-            </div>
-          </section>
-        </>
+            <button
+              type="button"
+              className="painel-coordenacao__quick-btn"
+              onClick={() => navigate(PATHS.gradeHorarios)}
+            >
+              <span className="painel-coordenacao__quick-title">
+                Consultar Grade de Horários
+              </span>
+              <span className="painel-coordenacao__quick-sub">
+                Horários por professor ou aluno
+              </span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {abasMontadas.has('alunos') && (
+        <div
+          className="painel-coordenacao__tab-panel"
+          hidden={abaAtiva !== 'alunos'}
+          aria-hidden={abaAtiva !== 'alunos'}
+        >
+          <GerenciamentoAlunos embedded onDadosAlterados={recarregarResumo} />
+        </div>
       )}
 
-      {abaAtiva === 'alunos' && <GerenciamentoAlunos embedded />}
-      {abaAtiva === 'turmas' && <GerenciamentoTurmas embedded />}
-      {abaAtiva === 'noticias' && <GerenciamentoNoticias embedded />}
+      {abasMontadas.has('turmas') && (
+        <div
+          className="painel-coordenacao__tab-panel"
+          hidden={abaAtiva !== 'turmas'}
+          aria-hidden={abaAtiva !== 'turmas'}
+        >
+          <GerenciamentoTurmas embedded onDadosAlterados={recarregarResumo} />
+        </div>
+      )}
+
+      {abasMontadas.has('noticias') && (
+        <div
+          className="painel-coordenacao__tab-panel"
+          hidden={abaAtiva !== 'noticias'}
+          aria-hidden={abaAtiva !== 'noticias'}
+        >
+          <GerenciamentoNoticias embedded onDadosAlterados={recarregarResumo} />
+        </div>
+      )}
     </div>
   )
 }

@@ -75,6 +75,11 @@
   color: var(--color-text-secondary);
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
   transition:
     background-color var(--duration-base) var(--ease-standard),
     color var(--duration-base) var(--ease-standard),
@@ -86,6 +91,10 @@
   color: var(--color-text);
 }
 
+.painel-coordenacao__tab:active {
+  transform: scale(var(--press-scale));
+}
+
 .painel-coordenacao__tab--active {
   background-color: var(--color-primary);
   color: var(--color-surface);
@@ -94,6 +103,30 @@
 
 .painel-coordenacao__tab--active:hover {
   background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+.painel-coordenacao__tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 420px;
+  animation: painelTabFadeIn var(--duration-fast) var(--ease-standard);
+}
+
+.painel-coordenacao__tab-panel[hidden] {
+  display: none !important;
+}
+
+@keyframes painelTabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .painel-coordenacao__kpi-grid {

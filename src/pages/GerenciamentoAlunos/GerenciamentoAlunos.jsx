@@ -48,7 +48,7 @@ function traduzirErroAluno(err, fallback) {
   return err.message || fallback
 }
 
-function GerenciamentoAlunos({ embedded = false }) {
+function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Alunos')
   const { toast, showToast, clearToast } = useToast()
 
@@ -230,6 +230,7 @@ function GerenciamentoAlunos({ embedded = false }) {
       setModalAberto(false)
       setResultadoBusca(null)
       await execute()
+      onDadosAlterados?.()
     } catch (err) {
       if (err instanceof ErroApi && err.status === 503) {
         setAviso503(true)
@@ -263,6 +264,7 @@ function GerenciamentoAlunos({ embedded = false }) {
         )
       }
       await execute()
+      onDadosAlterados?.()
     } catch (err) {
       if (err instanceof ErroApi && err.status === 503) {
         setAviso503(true)
@@ -283,6 +285,7 @@ function GerenciamentoAlunos({ embedded = false }) {
       setResultadoBusca(null)
       showToast('Cadastro de aluno excluído com sucesso.', 'success')
       await execute()
+      onDadosAlterados?.()
     } catch (err) {
       showToast(
         traduzirErroAluno(err, 'Não foi possível excluir o aluno.'),

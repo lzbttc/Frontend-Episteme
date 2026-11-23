@@ -69,7 +69,7 @@ function extrairDiaMes(dataValor) {
   return { dia, mes }
 }
 
-function GerenciamentoNoticias({ embedded = false }) {
+function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Notícias')
   const { aluno, eAdmin } = useAuth()
   const usuarioId = aluno?.id
@@ -417,6 +417,7 @@ function GerenciamentoNoticias({ embedded = false }) {
               : 'Comunicado salvo como rascunho com sucesso!'
 
         setMensagemSucesso(msgSucesso)
+        onDadosAlterados?.()
       } else if (modoForm === 'editar' && comunicadoEditando) {
         const dadosAtualizados = await atualizarComunicado(
           comunicadoEditando.id,
@@ -441,6 +442,7 @@ function GerenciamentoNoticias({ embedded = false }) {
 
         fecharModalForm()
         setMensagemSucesso('Comunicado atualizado com sucesso!')
+        onDadosAlterados?.()
       }
     } catch (err) {
       if (err instanceof ErroApi && err.status === 403) {
@@ -541,6 +543,7 @@ function GerenciamentoNoticias({ embedded = false }) {
           ? 'Rascunho excluído com sucesso!'
           : 'Comunicado excluído com sucesso!'
       )
+      onDadosAlterados?.()
     } catch (err) {
       if (err instanceof ErroApi && err.status === 404) {
         setErroExclusao(err.message)

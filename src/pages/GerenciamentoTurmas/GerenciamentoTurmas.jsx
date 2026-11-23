@@ -257,7 +257,7 @@ function GerenciadorAvisos({ avisos, onChange }) {
   )
 }
 
-function GerenciamentoTurmas({ embedded = false }) {
+function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Turmas')
   const { eAdmin } = useAuth()
   const { toast, showToast, clearToast } = useToast()
@@ -487,6 +487,7 @@ function GerenciamentoTurmas({ embedded = false }) {
 
       setModalAberto(false)
       await execute()
+      onDadosAlterados?.()
     } catch (err) {
       if (err instanceof ErroApi) {
         setErroModal(err.message || 'Não foi possível salvar a turma.')
@@ -506,6 +507,7 @@ function GerenciamentoTurmas({ embedded = false }) {
       setTurmaExcluindo(null)
       showToast('Turma excluída com sucesso.', 'success')
       await execute()
+      onDadosAlterados?.()
     } catch (err) {
       showToast(
         err instanceof ErroApi
