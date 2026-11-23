@@ -17,10 +17,12 @@ export function useAsyncData(asyncFn, deps) {
   })
 
   const asyncFnRef = useRef(asyncFn)
-  asyncFnRef.current = asyncFn
-
   const requestIdRef = useRef(0)
   const mountedRef = useRef(true)
+
+  useEffect(() => {
+    asyncFnRef.current = asyncFn
+  }, [asyncFn])
 
   useEffect(() => {
     mountedRef.current = true
