@@ -108,8 +108,29 @@ export function AuthProvider({ children }) {
     setAluno(null)
   }, [])
 
+  const atualizarSessaoUsuario = useCallback((dadosParciais) => {
+    setAluno((prev) => {
+      const proximo = { ...(prev || {}), ...dadosParciais }
+      try {
+        sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(proximo))
+      } catch {
+        // Ignora falha de storage
+      }
+      return proximo
+    })
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ token, aluno, eAdmin, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        token,
+        aluno,
+        eAdmin,
+        login,
+        logout,
+        atualizarSessaoUsuario,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

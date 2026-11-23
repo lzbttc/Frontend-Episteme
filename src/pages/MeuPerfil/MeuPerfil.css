@@ -239,6 +239,15 @@
   grid-column: span 2;
 }
 
+.meu-perfil__campos-grid--pessoais-4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.meu-perfil__campos-grid--pessoais-4 .perfil__campo--wide,
+.meu-perfil__campos-grid--pessoais-4 .perfil__campo--compact {
+  grid-column: span 1;
+}
+
 .perfil__campo {
   background-color: var(--color-surface-soft);
   border: none;
@@ -275,13 +284,30 @@
   gap: 6px;
 }
 
-/* Dot de status ativo */
-.meu-perfil__status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: var(--color-success);
-  flex-shrink: 0;
+/* Badge de situação acadêmica (regra permanente: retângulo arredondado sólido + texto branco) */
+.meu-perfil__situacao-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-surface);
+}
+
+.meu-perfil__situacao-badge--ativo {
+  background-color: #15803d;
+}
+
+.meu-perfil__situacao-badge--inativo {
+  background-color: #64748b;
+}
+
+.meu-perfil__integralizacao-indisponivel {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
 }
 
 /* =============================================================================
@@ -366,7 +392,7 @@
   justify-content: center;
   gap: 8px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-family: inherit;
   font-size: 0.8125rem;
@@ -573,7 +599,8 @@
   }
 
   .meu-perfil__campos-grid,
-  .meu-perfil__campos-grid--pessoais {
+  .meu-perfil__campos-grid--pessoais,
+  .meu-perfil__campos-grid--pessoais-4 {
     grid-template-columns: 1fr;
   }
 
