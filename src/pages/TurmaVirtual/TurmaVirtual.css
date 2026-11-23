@@ -172,36 +172,58 @@
    ======================================== */
 
 .turma-virtual__tabs {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
   margin-bottom: 8px;
+  max-width: 100%;
+  align-self: flex-start;
 }
 
 .turma-virtual__tab {
-  padding: 9px 16px;
-  color: var(--color-text-secondary);
-  background-color: var(--color-surface);
-  border: 1px solid transparent;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 18px;
+  min-height: 38px;
   border-radius: var(--radius-full);
-  font-size: 0.74rem;
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
   font-weight: 600;
+  color: var(--color-text-secondary);
   line-height: 1.2;
   white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
 }
 
-.turma-virtual__tab:hover {
+.turma-virtual__tab:hover:not(.turma-virtual__tab--active) {
   background-color: var(--color-surface-soft);
   color: var(--color-text);
 }
 
+.turma-virtual__tab:active {
+  transform: scale(var(--press-scale));
+}
+
 .turma-virtual__tab--active {
   color: var(--color-surface);
-  background-color: var(--color-primary-dark);
+  background-color: var(--color-primary);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
 }
 
 .turma-virtual__tab--active:hover {

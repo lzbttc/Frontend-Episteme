@@ -271,25 +271,54 @@
 
 .grade-horarios__mobile-tabs {
   display: none;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
   flex-wrap: wrap;
+  max-width: 100%;
+  align-self: flex-start;
 }
 
 .grade-horarios__mobile-pill {
-  padding: 8px 14px;
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  min-height: 38px;
   border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
   color: var(--color-text-secondary);
-  font-family: inherit;
+  font-family: var(--font-family);
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
+}
+
+.grade-horarios__mobile-pill:hover:not(.grade-horarios__mobile-pill--active) {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
 }
 
 .grade-horarios__mobile-pill--active {
-  background-color: var(--color-text);
-  border-color: var(--color-text);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.grade-horarios__mobile-pill--active:hover {
+  background-color: var(--color-primary-dark);
   color: var(--color-surface);
 }
 
