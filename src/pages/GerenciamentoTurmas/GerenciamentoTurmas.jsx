@@ -1100,7 +1100,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
               >
                 Cancelar
               </Button>
-              <Button type="submit" variant="dark" size="md" disabled={salvando}>
+              <Button type="submit" variant="primary" size="md" disabled={salvando}>
                 {salvando ? 'Salvando...' : 'Salvar alterações'}
               </Button>
             </div>

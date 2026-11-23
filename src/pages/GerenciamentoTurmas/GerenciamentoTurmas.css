@@ -89,10 +89,10 @@
 .gerenciamento-turmas__codigo {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--color-primary-dark);
-  background-color: rgba(59, 130, 246, 0.1);
+  color: var(--color-surface);
+  background-color: var(--color-primary-dark);
   padding: 3px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .gerenciamento-turmas__periodo {
@@ -466,9 +466,9 @@
 
 .gerenciamento-turmas__denied-badge {
   padding: 4px 12px;
-  border-radius: var(--radius-full);
-  background-color: rgba(220, 38, 38, 0.1);
-  color: var(--color-danger);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-danger);
+  color: var(--color-surface);
   font-size: 0.75rem;
   font-weight: 700;
 }

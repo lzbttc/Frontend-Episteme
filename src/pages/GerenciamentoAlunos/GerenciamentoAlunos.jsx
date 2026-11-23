@@ -404,13 +404,14 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
           </select>
 
           <Input
+            className="gerenciamento-alunos__search-input"
             value={termoBusca}
             onChange={(e) => setTermoBusca(e.target.value)}
             placeholder="Digite o identificador..."
             aria-label="Valor da busca"
           />
 
-          <Button type="submit" variant="dark" size="sm" disabled={buscando}>
+          <Button type="submit" variant="primary" size="md" disabled={buscando}>
             {buscando ? 'Buscando...' : 'Buscar'}
           </Button>
 
@@ -502,7 +503,7 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
                           Editar
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleAlternarStatus(aluno)}
                         >
@@ -635,7 +636,7 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
             >
               Cancelar
             </Button>
-            <Button type="submit" variant="dark" size="md" disabled={salvando}>
+            <Button type="submit" variant="primary" size="md" disabled={salvando}>
               {salvando ? 'Salvando...' : 'Salvar'}
             </Button>
           </div>

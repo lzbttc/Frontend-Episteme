@@ -284,16 +284,16 @@
 }
 
 .header__admin-link--active {
-  background-color: rgba(29, 78, 216, 0.08);
-  color: var(--color-primary);
-  border-color: rgba(29, 78, 216, 0.25);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  border-color: transparent;
   font-weight: 600;
 }
 
 .header__admin-link--active:hover {
-  background-color: rgba(29, 78, 216, 0.14);
-  color: var(--color-primary-dark);
-  border-color: rgba(29, 78, 216, 0.35);
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+  border-color: transparent;
 }
 
 @media (max-width: 640px) {
