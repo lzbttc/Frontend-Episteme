@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
 import Badge from '../../components/Badge/Badge'
 import Button from '../../components/Button/Button'
@@ -23,10 +23,13 @@ import {
   criarTurma,
   atualizarTurma,
   excluirTurma,
+  enriquecerNomesProfessores,
+  enviarDocumentoArquivoTurma,
 } from '../../services/turmaService'
 import {
   listarCursos,
   listarAlunos,
+  enriquecerNomesAlunos,
 } from '../../services/gerenciamentoAlunoService'
 import { listarProfessoresAdmin } from '../../services/horarioService'
 import './GerenciamentoTurmas.css'
@@ -38,11 +41,26 @@ function hojeIso() {
   return new Date().toISOString().slice(0, 10)
 }
 
-function GerenciadorDocumentos({ documentos, onChange }) {
-  const [novoDoc, setNovoDoc] = useState('')
-  const [erroDoc, setErroDoc] = useState('')
+function formatarDataBr(valor) {
+  if (!valor) return ''
+  const texto = String(valor).trim()
+  const matchIso = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto)
+  if (matchIso) {
+    return `${matchIso[3]}/${matchIso[2]}/${matchIso[1]}`
+  }
+  const d = new Date(texto)
+  if (Number.isNaN(d.getTime())) return texto
+  return d.toLocaleDateString('pt-BR')
+}
 
-  function handleAdicionar() {
+function GerenciadorDocumentos({ turmaId, documentos, onChange }) {
+  const [modo, setModo] = useState('arquivo')
+  const [novoDoc, setNovoDoc] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erroDoc, setErroDoc] = useState('')
+  const fileInputRef = useRef(null)
+
+  function handleAdicionarLink() {
     const texto = novoDoc.trim()
     if (!texto) {
       setErroDoc('Informe o título ou link do documento.')
@@ -53,35 +71,120 @@ function GerenciadorDocumentos({ documentos, onChange }) {
     setErroDoc('')
   }
 
+  async function handleArquivoSelecionado(e) {
+    const arquivo = e.target.files?.[0]
+    if (!arquivo) return
+    if (!turmaId) {
+      onChange([...documentos, arquivo.name])
+      e.target.value = ''
+      return
+    }
+    setEnviando(true)
+    setErroDoc('')
+    try {
+      const res = await enviarDocumentoArquivoTurma(turmaId, arquivo)
+      if (Array.isArray(res?.documentos)) {
+        onChange(res.documentos)
+      } else {
+        onChange([...documentos, res?.url || res?.nome || arquivo.name])
+      }
+    } catch (err) {
+      setErroDoc(
+        err instanceof ErroApi
+          ? err.message
+          : 'Não foi possível enviar o arquivo.'
+      )
+    } finally {
+      setEnviando(false)
+      e.target.value = ''
+    }
+  }
+
   function handleRemover(indice) {
     onChange(documentos.filter((_, idx) => idx !== indice))
   }
 
   return (
     <div className="gerenciamento-turmas__subblock">
-      <h3 className="gerenciamento-turmas__subblock-title">
-        Documentos da turma ({documentos.length})
-      </h3>
-
-      <div className="gerenciamento-turmas__inline-add">
-        <Input
-          value={novoDoc}
-          onChange={(e) => {
-            setNovoDoc(e.target.value)
-            setErroDoc('')
-          }}
-          placeholder="Título ou URL do documento (ex.: https://...)"
-          aria-label="Novo documento"
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleAdicionar}
+      <div className="gerenciamento-turmas__subblock-head">
+        <h3 className="gerenciamento-turmas__subblock-title">
+          Documentos da turma ({documentos.length})
+        </h3>
+        <div
+          className="gerenciamento-turmas__mode-pills"
+          role="tablist"
+          aria-label="Modo de anexo"
         >
-          + Adicionar documento
-        </Button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === 'arquivo'}
+            className={`gerenciamento-turmas__mode-pill ${
+              modo === 'arquivo' ? 'gerenciamento-turmas__mode-pill--active' : ''
+            }`}
+            onClick={() => setModo('arquivo')}
+          >
+            Enviar arquivo
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={modo === 'link'}
+            className={`gerenciamento-turmas__mode-pill ${
+              modo === 'link' ? 'gerenciamento-turmas__mode-pill--active' : ''
+            }`}
+            onClick={() => setModo('link')}
+          >
+            Adicionar link
+          </button>
+        </div>
       </div>
+
+      {modo === 'arquivo' ? (
+        <div className="gerenciamento-turmas__file-upload">
+          <input
+            ref={fileInputRef}
+            id="turma-doc-file"
+            type="file"
+            className="gerenciamento-turmas__file-input"
+            onChange={handleArquivoSelecionado}
+            disabled={enviando}
+          />
+          <label
+            htmlFor="turma-doc-file"
+            className="gerenciamento-turmas__file-picker"
+          >
+            <span>
+              {enviando
+                ? 'Enviando arquivo...'
+                : 'Selecionar arquivo do computador'}
+            </span>
+            <span className="gerenciamento-turmas__file-hint">
+              PDF, DOCX, slides ou ZIP (até 25 MB)
+            </span>
+          </label>
+        </div>
+      ) : (
+        <div className="gerenciamento-turmas__inline-add">
+          <Input
+            value={novoDoc}
+            onChange={(e) => {
+              setNovoDoc(e.target.value)
+              setErroDoc('')
+            }}
+            placeholder="Título ou URL do documento (ex.: https://...)"
+            aria-label="Novo documento ou link"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleAdicionarLink}
+          >
+            + Adicionar link
+          </Button>
+        </div>
+      )}
       {erroDoc && (
         <span className="gerenciamento-turmas__field-error">{erroDoc}</span>
       )}
@@ -129,9 +232,7 @@ function GerenciadorAvisos({ avisos, onChange }) {
     const data = novoAviso.data.trim()
 
     if (!autor || !titulo || !mensagem || !PADRAO_DATA.test(data)) {
-      setErroAviso(
-        'Preencha autor, data (AAAA-MM-DD), título e mensagem do aviso.'
-      )
+      setErroAviso('Preencha título, autor, data e mensagem do aviso.')
       return
     }
 
@@ -166,44 +267,58 @@ function GerenciadorAvisos({ avisos, onChange }) {
       <div className="gerenciamento-turmas__aviso-form">
         <div className="gerenciamento-turmas__form-row">
           <Input
+            id="aviso-titulo"
+            label="Título do aviso"
             value={novoAviso.titulo}
             onChange={(e) => {
               setNovoAviso((p) => ({ ...p, titulo: e.target.value }))
               setErroAviso('')
             }}
-            placeholder="Título do aviso *"
-            aria-label="Título do aviso"
+            placeholder="Ex.: Material de apoio disponível"
+            required
           />
           <Input
+            id="aviso-autor"
+            label="Autor"
             value={novoAviso.autor}
             onChange={(e) => {
               setNovoAviso((p) => ({ ...p, autor: e.target.value }))
               setErroAviso('')
             }}
-            placeholder="Autor *"
-            aria-label="Autor do aviso"
+            placeholder="Ex.: Prof. Rafael Oliveira"
+            required
           />
           <Input
+            id="aviso-data"
+            label="Data"
             type="date"
             value={novoAviso.data}
             onChange={(e) => {
               setNovoAviso((p) => ({ ...p, data: e.target.value }))
               setErroAviso('')
             }}
-            aria-label="Data do aviso"
+            required
           />
         </div>
-        <textarea
-          className="gerenciamento-turmas__textarea"
-          rows={2}
-          value={novoAviso.mensagem}
-          onChange={(e) => {
-            setNovoAviso((p) => ({ ...p, mensagem: e.target.value }))
-            setErroAviso('')
-          }}
-          placeholder="Mensagem do aviso *"
-          aria-label="Mensagem do aviso"
-        />
+        <div className="gerenciamento-turmas__form-group">
+          <label
+            htmlFor="aviso-mensagem"
+            className="gerenciamento-turmas__form-label"
+          >
+            Mensagem do aviso *
+          </label>
+          <textarea
+            id="aviso-mensagem"
+            className="gerenciamento-turmas__textarea"
+            rows={2}
+            value={novoAviso.mensagem}
+            onChange={(e) => {
+              setNovoAviso((p) => ({ ...p, mensagem: e.target.value }))
+              setErroAviso('')
+            }}
+            placeholder="Escreva a orientação para os estudantes da turma..."
+          />
+        </div>
         {erroAviso && (
           <span className="gerenciamento-turmas__field-error">{erroAviso}</span>
         )}
@@ -233,7 +348,7 @@ function GerenciadorAvisos({ avisos, onChange }) {
               <div className="gerenciamento-turmas__aviso-info">
                 <strong>{aviso.titulo}</strong>
                 <span className="gerenciamento-turmas__aviso-meta">
-                  {aviso.autor} • {aviso.data}
+                  {aviso.autor} • {formatarDataBr(aviso.data)}
                 </span>
                 <p className="gerenciamento-turmas__aviso-msg">
                   {aviso.mensagem}
@@ -257,9 +372,14 @@ function GerenciadorAvisos({ avisos, onChange }) {
   )
 }
 
-function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
+function GerenciamentoTurmas({
+  embedded = false,
+  onDadosAlterados,
+  abrirNovoSignal = 0,
+  cursosRefreshKey = 0,
+}) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Turmas')
-  const { eAdmin } = useAuth()
+  const { eAdmin, eProfessor } = useAuth()
   const { toast, showToast, clearToast } = useToast()
 
   const usuarioId = lerUsuarioId(obterToken())
@@ -291,16 +411,23 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
   const [excluindo, setExcluindo] = useState(false)
 
   const carregarDados = useCallback(async () => {
-    const [turmas, cursos, professores, alunos] = await Promise.all([
+    const [turmas, cursos, professoresRaw, alunosRaw] = await Promise.all([
       listarTurmas(0, 100),
       listarCursos(0, 100).catch(() => []),
       eAdmin ? listarProfessoresAdmin().catch(() => []) : Promise.resolve([]),
       eAdmin ? listarAlunos(0, 100).catch(() => []) : Promise.resolve([]),
     ])
+    const [professores, alunos] = await Promise.all([
+      enriquecerNomesProfessores(professoresRaw),
+      enriquecerNomesAlunos(alunosRaw),
+    ])
     return { turmas, cursos, professores, alunos }
   }, [eAdmin])
 
-  const { data, loading, error, execute } = useAsyncData(carregarDados)
+  const { data, loading, error, execute } = useAsyncData(carregarDados, [
+    carregarDados,
+    cursosRefreshKey,
+  ])
 
   const turmas = useMemo(
     () => (Array.isArray(data?.turmas) ? data.turmas : []),
@@ -335,7 +462,15 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
     )
   }, [turmasPermitidas, busca])
 
-  function abrirModalNova() {
+  const mapaCursos = useMemo(() => {
+    const mapa = {}
+    for (const c of cursos) {
+      mapa[c.id] = c
+    }
+    return mapa
+  }, [cursos])
+
+  const abrirModalNova = useCallback(() => {
     setTurmaOriginal(null)
     setAlterarVinculos(true)
     setAlunosDetalhe([])
@@ -355,7 +490,15 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
     setErrosForm({})
     setErroModal('')
     setModalAberto(true)
-  }
+  }, [cursos])
+
+  const ultimoSignalRef = useRef(abrirNovoSignal)
+  useEffect(() => {
+    if (abrirNovoSignal > 0 && abrirNovoSignal !== ultimoSignalRef.current) {
+      ultimoSignalRef.current = abrirNovoSignal
+      Promise.resolve().then(() => abrirModalNova())
+    }
+  }, [abrirNovoSignal, abrirModalNova])
 
   async function abrirModalEditar(turma) {
     setAbaAtiva('dados')
@@ -367,8 +510,11 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
 
     try {
       const detalhe = await obterTurmaDetalhe(turma.id)
+      const alunosEnriquecidos = await enriquecerNomesAlunos(
+        detalhe.alunos || []
+      )
       setTurmaOriginal(detalhe)
-      setAlunosDetalhe(detalhe.alunos || [])
+      setAlunosDetalhe(alunosEnriquecidos)
       setForm({
         nome: detalhe.nome || '',
         codigo: detalhe.codigo || '',
@@ -408,7 +554,9 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
     if (!form.nome.trim()) novos.nome = 'Nome da turma é obrigatório.'
     if (!form.materia.trim()) novos.materia = 'Matéria é obrigatória.'
     if (eAdmin) {
-      if (!form.codigo.trim()) novos.codigo = 'Código é obrigatório.'
+      if (turmaOriginal && !form.codigo.trim()) {
+        novos.codigo = 'Código é obrigatório.'
+      }
       if (!form.curso_id.trim()) novos.curso_id = 'Curso é obrigatório.'
       if (!PADRAO_PERIODO.test(form.periodo_letivo.trim())) {
         novos.periodo_letivo = 'Use o formato AAAA.1 ou AAAA.2.'
@@ -471,7 +619,6 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
       } else {
         const payload = {
           nome: form.nome.trim(),
-          codigo: form.codigo.trim(),
           materia: form.materia.trim(),
           curso_id: form.curso_id.trim(),
           periodo_letivo: form.periodo_letivo.trim(),
@@ -481,8 +628,14 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
           documentos: form.documentos,
           avisos: avisosLimpos,
         }
-        await criarTurma(payload)
-        showToast('Turma criada com sucesso!', 'success')
+        const criada = await criarTurma(payload)
+        const codGerado = criada?.codigo
+        showToast(
+          codGerado
+            ? `Turma criada com sucesso! Código gerado: ${codGerado}.`
+            : 'Turma criada com sucesso!',
+          'success'
+        )
       }
 
       setModalAberto(false)
@@ -520,7 +673,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
     }
   }
 
-  if (!loading && !error && !eAdmin && turmasPermitidas.length === 0) {
+  if (!loading && !error && !eAdmin && !eProfessor && turmasPermitidas.length === 0) {
     return (
       <div className="gerenciamento-turmas">
         <div
@@ -557,27 +710,20 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
         />
       )}
 
-      {embedded ? (
-        eAdmin && (
-          <div className="gerenciamento-turmas__embedded-bar">
-            <Button variant="primary" size="md" onClick={abrirModalNova}>
-              + Nova turma
-            </Button>
-          </div>
-        )
-      ) : (
+      {!embedded && (
         <header className="gerenciamento-turmas__header">
           <Breadcrumb
             items={[
               { label: 'Portal Acadêmico', to: PATHS.inicio },
-              { label: 'Gerenciamento de Turmas' },
+              { label: eAdmin ? 'Painel da Coordenação' : 'Minhas Turmas', to: PATHS.inicio },
+              ...(eAdmin ? [{ label: 'Turmas' }] : []),
             ]}
           />
           <div className="gerenciamento-turmas__header-body">
             <div>
               <div className="gerenciamento-turmas__title-group">
                 <h1 className="gerenciamento-turmas__title">
-                  Gerenciamento de Turmas
+                  {eAdmin ? 'Turmas' : 'Minhas Turmas'}
                 </h1>
                 <Badge variant="soft" size="md">
                   {eAdmin ? 'Coordenação' : 'Docente'}
@@ -640,10 +786,16 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
               <h2 className="gerenciamento-turmas__card-title">
                 {turma.materia}
               </h2>
-              <p className="gerenciamento-turmas__card-sub">{turma.nome}</p>
+              <p className="gerenciamento-turmas__card-sub">
+                {mapaCursos[turma.curso_id]?.nome ||
+                  (turma.nome &&
+                  !turma.nome.includes(turma.codigo || '')
+                    ? turma.nome
+                    : `Capacidade: ${turma.capacidade} vagas`)}
+              </p>
 
               <div className="gerenciamento-turmas__card-meta">
-                <span>Capacidade: {turma.capacidade}</span>
+                <span>Capacidade: {turma.capacidade} vagas</span>
                 {turma.professor?.nome && (
                   <span>Prof. {turma.professor.nome}</span>
                 )}
@@ -713,19 +865,21 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
               >
                 Dados da Turma
               </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={abaAtiva === 'conteudo'}
-                className={`gerenciamento-turmas__tab ${
-                  abaAtiva === 'conteudo'
-                    ? 'gerenciamento-turmas__tab--active'
-                    : ''
-                }`}
-                onClick={() => setAbaAtiva('conteudo')}
-              >
-                Documentos & Avisos
-              </button>
+              {turmaOriginal && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={abaAtiva === 'conteudo'}
+                  className={`gerenciamento-turmas__tab ${
+                    abaAtiva === 'conteudo'
+                      ? 'gerenciamento-turmas__tab--active'
+                      : ''
+                  }`}
+                  onClick={() => setAbaAtiva('conteudo')}
+                >
+                  Documentos & Avisos
+                </button>
+              )}
               {turmaOriginal && (
                 <button
                   type="button"
@@ -756,6 +910,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                     <Input
                       id="turma-nome"
                       value={form.nome}
+                      placeholder="Ex.: Banco de Dados II — Turma A"
                       onChange={(e) => {
                         setForm((p) => ({ ...p, nome: e.target.value }))
                         setErrosForm((p) => ({ ...p, nome: '' }))
@@ -779,6 +934,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                     <Input
                       id="turma-materia"
                       value={form.materia}
+                      placeholder="Ex.: Banco de Dados II"
                       onChange={(e) => {
                         setForm((p) => ({ ...p, materia: e.target.value }))
                         setErrosForm((p) => ({ ...p, materia: '' }))
@@ -802,29 +958,21 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                   )}
 
                   <div className="gerenciamento-turmas__form-row">
-                    <div className="gerenciamento-turmas__form-group">
-                      <label
-                        htmlFor="turma-codigo"
-                        className="gerenciamento-turmas__form-label"
-                      >
-                        Código *
-                      </label>
-                      <Input
-                        id="turma-codigo"
-                        value={form.codigo}
-                        disabled={!eAdmin}
-                        onChange={(e) => {
-                          setForm((p) => ({ ...p, codigo: e.target.value }))
-                          setErrosForm((p) => ({ ...p, codigo: '' }))
-                        }}
-                        error={errosForm.codigo}
-                      />
-                      {errosForm.codigo && (
-                        <span className="gerenciamento-turmas__field-error">
-                          {errosForm.codigo}
-                        </span>
-                      )}
-                    </div>
+                    {turmaOriginal && (
+                      <div className="gerenciamento-turmas__form-group">
+                        <label
+                          htmlFor="turma-codigo"
+                          className="gerenciamento-turmas__form-label"
+                        >
+                          Código
+                        </label>
+                        <Input
+                          id="turma-codigo"
+                          value={form.codigo}
+                          disabled
+                        />
+                      </div>
+                    )}
 
                     <div className="gerenciamento-turmas__form-group">
                       <label
@@ -837,7 +985,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                         id="turma-periodo"
                         value={form.periodo_letivo}
                         disabled={!eAdmin}
-                        placeholder="2026.2"
+                        placeholder="Ex.: 2026.2"
                         onChange={(e) => {
                           setForm((p) => ({
                             ...p,
@@ -867,6 +1015,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                         min={1}
                         value={form.capacidade}
                         disabled={!eAdmin}
+                        placeholder="Ex.: 40"
                         onChange={(e) => {
                           setForm((p) => ({
                             ...p,
@@ -883,6 +1032,12 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                       )}
                     </div>
                   </div>
+
+                  {!turmaOriginal && (
+                    <p className="gerenciamento-turmas__enroll-hint">
+                      O código da turma será gerado automaticamente ao cadastrar.
+                    </p>
+                  )}
 
                   <div className="gerenciamento-turmas__form-row">
                     <div className="gerenciamento-turmas__form-group">
@@ -956,7 +1111,9 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                           <option value="">Sem professor vinculado</option>
                           {professores.map((prof) => (
                             <option key={prof.id} value={prof.id}>
-                              {prof.nome || `Matrícula ${prof.matricula_id}`}
+                              {prof.nome
+                                ? `${prof.nome} (${prof.matricula_id})`
+                                : prof.matricula_id}
                             </option>
                           ))}
                         </select>
@@ -988,7 +1145,7 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                       </label>
                     ) : (
                       <span className="gerenciamento-turmas__form-label">
-                        Matrículas iniciais da turma (aluno_ids)
+                        Matrículas iniciais da turma
                       </span>
                     )}
 
@@ -1034,8 +1191,9 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                                     }}
                                   />
                                   <span>
-                                    {al.matricula_id}
-                                    {al.nome ? ` — ${al.nome}` : ''}
+                                    {al.nome
+                                      ? `${al.nome} — ${al.matricula_id}`
+                                      : `Estudante — ${al.matricula_id}`}
                                   </span>
                                 </label>
                               )
@@ -1049,9 +1207,10 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
               </div>
             )}
 
-            {abaAtiva === 'conteudo' && (
+            {abaAtiva === 'conteudo' && turmaOriginal && (
               <div className="gerenciamento-turmas__tab-panel">
                 <GerenciadorDocumentos
+                  turmaId={turmaOriginal.id}
                   documentos={form.documentos}
                   onChange={(docs) =>
                     setForm((p) => ({ ...p, documentos: docs }))
@@ -1075,14 +1234,20 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                     {alunosDetalhe.map((al) => (
                       <li key={al.id} className="gerenciamento-turmas__subitem">
                         <div>
-                          <strong>
-                            {al.nome || `Matrícula ${al.matricula_id}`}
-                          </strong>
+                          <strong>{al.nome || 'Estudante sem nome'}</strong>
                           <span className="gerenciamento-turmas__aviso-meta">
-                            Matrícula: {al.matricula_id} •{' '}
-                            {al.ativo ? 'Ativo' : 'Inativo'}
+                            Matrícula {al.matricula_id}
                           </span>
                         </div>
+                        <span
+                          className={`gerenciamento-turmas__status-badge ${
+                            al.ativo !== false
+                              ? 'gerenciamento-turmas__status-badge--ativo'
+                              : 'gerenciamento-turmas__status-badge--inativo'
+                          }`}
+                        >
+                          {al.ativo !== false ? 'Ativo' : 'Inativo'}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -1101,7 +1266,11 @@ function GerenciamentoTurmas({ embedded = false, onDadosAlterados }) {
                 Cancelar
               </Button>
               <Button type="submit" variant="primary" size="md" disabled={salvando}>
-                {salvando ? 'Salvando...' : 'Salvar alterações'}
+                {salvando
+                  ? 'Salvando...'
+                  : turmaOriginal
+                    ? 'Salvar alterações'
+                    : 'Criar turma'}
               </Button>
             </div>
           </form>

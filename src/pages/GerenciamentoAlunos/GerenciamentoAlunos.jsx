@@ -1,11 +1,11 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
 import Badge from '../../components/Badge/Badge'
 import Button from '../../components/Button/Button'
 import Input from '../../components/Input/Input'
 import Modal from '../../components/Modal/Modal'
 import Toast from '../../components/Toast/Toast'
-import { EditIcon, TrashIcon } from '../../components/icons'
+import { EditIcon, SearchIcon, TrashIcon } from '../../components/icons'
 import { PATHS } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useToast } from '../../hooks/useToast'
@@ -13,15 +13,22 @@ import { useAsyncData } from '../../hooks/useAsyncData'
 import { ErroApi } from '../../services/apiClient'
 import {
   listarAlunos,
-  buscarAlunoPorId,
-  buscarAlunoPorUsuarioId,
-  buscarAlunoPorMatricula,
+  enriquecerNomesAlunos,
   criarAluno,
   atualizarAluno,
   excluirAluno,
   listarCursos,
 } from '../../services/gerenciamentoAlunoService'
 import './GerenciamentoAlunos.css'
+
+function iniciais(nome, matricula) {
+  const base = String(nome || matricula || 'A').trim()
+  const partes = base.split(/\s+/)
+  if (partes.length >= 2) {
+    return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase()
+  }
+  return base.slice(0, 2).toUpperCase()
+}
 
 function traduzirErroAluno(err, fallback) {
   if (!(err instanceof ErroApi)) {
@@ -48,16 +55,17 @@ function traduzirErroAluno(err, fallback) {
   return err.message || fallback
 }
 
-function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
+function GerenciamentoAlunos({
+  embedded = false,
+  onDadosAlterados,
+  abrirNovoSignal = 0,
+  cursosRefreshKey = 0,
+}) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Alunos')
   const { toast, showToast, clearToast } = useToast()
 
   const [filtroStatus, setFiltroStatus] = useState('todos')
-  const [tipoBusca, setTipoBusca] = useState('matricula_id')
   const [termoBusca, setTermoBusca] = useState('')
-  const [resultadoBusca, setResultadoBusca] = useState(null)
-  const [buscando, setBuscando] = useState(false)
-  const [erroBusca, setErroBusca] = useState('')
   const [aviso503, setAviso503] = useState(false)
 
   // Modal de cadastro/edição
@@ -65,6 +73,7 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
   const [alunoEditando, setAlunoEditando] = useState(null)
   const [form, setForm] = useState({
     matricula_id: '',
+    nome: '',
     curso_id: '',
     ativo: true,
   })
@@ -78,7 +87,7 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
 
   const carregarDados = useCallback(async () => {
     setAviso503(false)
-    const [alunos, cursosRes] = await Promise.all([
+    const [alunosRaw, cursosRes] = await Promise.all([
       listarAlunos(0, 100),
       listarCursos(0, 100).catch((err) => {
         if (err instanceof ErroApi && err.status === 503) {
@@ -87,10 +96,14 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
         return []
       }),
     ])
+    const alunos = await enriquecerNomesAlunos(alunosRaw)
     return { alunos, cursos: cursosRes }
   }, [])
 
-  const { data, loading, error, execute } = useAsyncData(carregarDados)
+  const { data, loading, error, execute } = useAsyncData(carregarDados, [
+    carregarDados,
+    cursosRefreshKey,
+  ])
 
   const alunosBase = useMemo(
     () => (Array.isArray(data?.alunos) ? data.alunos : []),
@@ -109,77 +122,61 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
     return mapa
   }, [cursos])
 
-  const listaExibida = useMemo(() => {
-    const base = resultadoBusca !== null ? resultadoBusca : alunosBase
-    if (filtroStatus === 'ativos') return base.filter((a) => a.ativo)
-    if (filtroStatus === 'inativos') return base.filter((a) => !a.ativo)
-    return base
-  }, [alunosBase, resultadoBusca, filtroStatus])
-
-  const contadores = useMemo(() => {
-    const base = resultadoBusca !== null ? resultadoBusca : alunosBase
-    return {
-      todos: base.length,
-      ativos: base.filter((a) => a.ativo).length,
-      inativos: base.filter((a) => !a.ativo).length,
-    }
-  }, [alunosBase, resultadoBusca])
-
-  async function handleBuscar(e) {
-    e.preventDefault()
-    const valor = termoBusca.trim()
-    if (!valor) {
-      setResultadoBusca(null)
-      setErroBusca('')
-      return
-    }
-
-    setBuscando(true)
-    setErroBusca('')
-    try {
-      let encontrado = null
-      if (tipoBusca === 'matricula_id') {
-        encontrado = await buscarAlunoPorMatricula(valor)
-      } else if (tipoBusca === 'aluno_id') {
-        encontrado = await buscarAlunoPorId(valor)
-      } else {
-        encontrado = await buscarAlunoPorUsuarioId(valor)
-      }
-      setResultadoBusca(encontrado ? [encontrado] : [])
-    } catch (err) {
-      if (err instanceof ErroApi && err.status === 404) {
-        setResultadoBusca([])
-        setErroBusca('Nenhum aluno encontrado para o identificador informado.')
-      } else {
-        setErroBusca(traduzirErroAluno(err, 'Erro ao consultar aluno.'))
-      }
-    } finally {
-      setBuscando(false)
-    }
-  }
-
-  function handleLimparBusca() {
-    setTermoBusca('')
-    setResultadoBusca(null)
-    setErroBusca('')
-  }
-
-  function abrirModalNovo() {
+  const abrirModalNovo = useCallback(() => {
     setAlunoEditando(null)
     setForm({
       matricula_id: '',
+      nome: '',
       curso_id: cursos.find((c) => c.ativo !== false)?.id || '',
       ativo: true,
     })
     setErrosForm({})
     setErroModal('')
     setModalAberto(true)
-  }
+  }, [cursos])
+
+  const ultimoSignalRef = useRef(abrirNovoSignal)
+  useEffect(() => {
+    if (abrirNovoSignal > 0 && abrirNovoSignal !== ultimoSignalRef.current) {
+      ultimoSignalRef.current = abrirNovoSignal
+      Promise.resolve().then(() => abrirModalNovo())
+    }
+  }, [abrirNovoSignal, abrirModalNovo])
+
+  const filtradosBusca = useMemo(() => {
+    const q = termoBusca.trim().toLowerCase()
+    if (!q) return alunosBase
+    return alunosBase.filter((a) => {
+      const cursoNome = mapaCursos[a.curso_id]?.nome || ''
+      return (
+        String(a.nome || '').toLowerCase().includes(q) ||
+        String(a.matricula_id || '').toLowerCase().includes(q) ||
+        String(cursoNome).toLowerCase().includes(q)
+      )
+    })
+  }, [alunosBase, termoBusca, mapaCursos])
+
+  const listaExibida = useMemo(() => {
+    if (filtroStatus === 'ativos') return filtradosBusca.filter((a) => a.ativo)
+    if (filtroStatus === 'inativos')
+      return filtradosBusca.filter((a) => !a.ativo)
+    return filtradosBusca
+  }, [filtradosBusca, filtroStatus])
+
+  const contadores = useMemo(
+    () => ({
+      todos: filtradosBusca.length,
+      ativos: filtradosBusca.filter((a) => a.ativo).length,
+      inativos: filtradosBusca.filter((a) => !a.ativo).length,
+    }),
+    [filtradosBusca]
+  )
 
   function abrirModalEditar(aluno) {
     setAlunoEditando(aluno)
     setForm({
       matricula_id: aluno.matricula_id || '',
+      nome: aluno.nome || '',
       curso_id: aluno.curso_id || '',
       ativo: Boolean(aluno.ativo),
     })
@@ -195,11 +192,8 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
 
   function validarForm() {
     const novos = {}
-    if (!form.matricula_id.trim()) {
-      novos.matricula_id = 'Matrícula é obrigatória.'
-    }
     if (!form.curso_id.trim()) {
-      novos.curso_id = 'Selecione ou informe o curso.'
+      novos.curso_id = 'Selecione o curso do aluno.'
     }
     setErrosForm(novos)
     return Object.keys(novos).length === 0
@@ -220,15 +214,20 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
         })
         showToast('Cadastro de aluno atualizado com sucesso!', 'success')
       } else {
-        await criarAluno({
-          matricula_id: form.matricula_id,
+        const criado = await criarAluno({
+          nome: form.nome,
           curso_id: form.curso_id,
           ativo: form.ativo,
         })
-        showToast('Aluno cadastrado com sucesso!', 'success')
+        const matGerada = criado?.matricula_id
+        showToast(
+          matGerada
+            ? `Aluno cadastrado com sucesso! Matrícula gerada: ${matGerada}.`
+            : 'Aluno cadastrado com sucesso!',
+          'success'
+        )
       }
       setModalAberto(false)
-      setResultadoBusca(null)
       await execute()
       onDadosAlterados?.()
     } catch (err) {
@@ -256,13 +255,6 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
           : 'Aluno ativado com sucesso.',
         'success'
       )
-      if (resultadoBusca !== null) {
-        setResultadoBusca((prev) =>
-          (prev || []).map((a) =>
-            a.id === aluno.id ? { ...a, ativo: !aluno.ativo } : a
-          )
-        )
-      }
       await execute()
       onDadosAlterados?.()
     } catch (err) {
@@ -282,7 +274,6 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
     try {
       await excluirAluno(alunoExcluindo.id)
       setAlunoExcluindo(null)
-      setResultadoBusca(null)
       showToast('Cadastro de aluno excluído com sucesso.', 'success')
       await execute()
       onDadosAlterados?.()
@@ -308,26 +299,19 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
         />
       )}
 
-      {embedded ? (
-        <div className="gerenciamento-alunos__embedded-bar">
-          <Button variant="primary" size="md" onClick={abrirModalNovo}>
-            + Novo aluno
-          </Button>
-        </div>
-      ) : (
+      {!embedded && (
         <header className="gerenciamento-alunos__header">
           <Breadcrumb
             items={[
               { label: 'Portal Acadêmico', to: PATHS.inicio },
-              { label: 'Gerenciamento de Alunos' },
+              { label: 'Painel da Coordenação', to: PATHS.inicio },
+              { label: 'Alunos' },
             ]}
           />
           <div className="gerenciamento-alunos__header-body">
             <div>
               <div className="gerenciamento-alunos__title-group">
-                <h1 className="gerenciamento-alunos__title">
-                  Gerenciamento de Alunos
-                </h1>
+                <h1 className="gerenciamento-alunos__title">Alunos</h1>
                 <Badge variant="soft" size="md">
                   Coordenação
                 </Badge>
@@ -388,51 +372,23 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
           ))}
         </div>
 
-        <form
-          className="gerenciamento-alunos__search-group"
-          onSubmit={handleBuscar}
-        >
-          <select
-            className="gerenciamento-alunos__search-type"
-            value={tipoBusca}
-            onChange={(e) => setTipoBusca(e.target.value)}
-            aria-label="Critério de busca"
+        <div className="gerenciamento-alunos__search-box">
+          <span
+            className="gerenciamento-alunos__search-icon"
+            aria-hidden="true"
           >
-            <option value="matricula_id">Matrícula (matricula_id)</option>
-            <option value="aluno_id">ID do Aluno (aluno_id)</option>
-            <option value="usuario_id">ID do Usuário (usuario_id)</option>
-          </select>
-
-          <Input
-            className="gerenciamento-alunos__search-input"
+            <SearchIcon size={16} />
+          </span>
+          <input
+            type="search"
+            className="gerenciamento-alunos__search-field"
             value={termoBusca}
             onChange={(e) => setTermoBusca(e.target.value)}
-            placeholder="Digite o identificador..."
-            aria-label="Valor da busca"
+            placeholder="Buscar por nome, matrícula ou curso..."
+            aria-label="Buscar aluno por nome, matrícula ou curso"
           />
-
-          <Button type="submit" variant="primary" size="md" disabled={buscando}>
-            {buscando ? 'Buscando...' : 'Buscar'}
-          </Button>
-
-          {(resultadoBusca !== null || termoBusca) && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleLimparBusca}
-            >
-              Limpar
-            </Button>
-          )}
-        </form>
+        </div>
       </div>
-
-      {erroBusca && (
-        <p className="gerenciamento-alunos__alert-error" role="alert">
-          {erroBusca}
-        </p>
-      )}
 
       {loading ? (
         <div className="gerenciamento-alunos__state">
@@ -457,8 +413,8 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
           <table className="gerenciamento-alunos__table">
             <thead>
               <tr>
+                <th>Aluno</th>
                 <th>Matrícula</th>
-                <th>Usuário (ID)</th>
                 <th>Curso</th>
                 <th>Status</th>
                 <th>Ações</th>
@@ -467,19 +423,22 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
             <tbody>
               {listaExibida.map((aluno) => {
                 const cursoObj = mapaCursos[aluno.curso_id]
-                const cursoNome = cursoObj
-                  ? cursoObj.nome
-                  : aluno.curso_id || '—'
+                const cursoNome = cursoObj ? cursoObj.nome : 'Curso não informado'
+                const nomeExibicao = aluno.nome || 'Estudante sem nome'
                 return (
                   <tr key={aluno.id}>
-                    <td data-label="Matrícula">
-                      <strong>{aluno.matricula_id}</strong>
+                    <td data-label="Aluno">
+                      <div className="gerenciamento-alunos__user">
+                        <span
+                          className="gerenciamento-alunos__avatar"
+                          aria-hidden="true"
+                        >
+                          {iniciais(aluno.nome, aluno.matricula_id)}
+                        </span>
+                        <strong>{nomeExibicao}</strong>
+                      </div>
                     </td>
-                    <td data-label="Usuário (ID)">
-                      <span className="gerenciamento-alunos__mono">
-                        {aluno.usuario_id}
-                      </span>
-                    </td>
+                    <td data-label="Matrícula">{aluno.matricula_id || '—'}</td>
                     <td data-label="Curso">{cursoNome}</td>
                     <td data-label="Status">
                       <span
@@ -509,15 +468,15 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
                         >
                           {aluno.ativo ? 'Inativar' : 'Ativar'}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
+                        <button
+                          type="button"
                           className="gerenciamento-alunos__btn-delete"
                           onClick={() => setAlunoExcluindo(aluno)}
-                          aria-label={`Excluir aluno ${aluno.matricula_id}`}
+                          aria-label={`Excluir aluno ${aluno.nome || aluno.matricula_id}`}
+                          title="Excluir aluno"
                         >
                           <TrashIcon size={14} />
-                        </Button>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -541,35 +500,46 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
             </p>
           )}
 
-          <div className="gerenciamento-alunos__form-group">
-            <label
-              htmlFor="aluno-matricula"
-              className="gerenciamento-alunos__form-label"
-            >
-              Matrícula (matricula_id) *
-            </label>
-            <Input
-              id="aluno-matricula"
-              value={form.matricula_id}
-              onChange={(e) => {
-                setForm((prev) => ({ ...prev, matricula_id: e.target.value }))
-                setErrosForm((prev) => ({ ...prev, matricula_id: '' }))
-              }}
-              placeholder="Ex.: 20260001"
-              disabled={Boolean(alunoEditando)}
-              error={errosForm.matricula_id}
-            />
-            {alunoEditando && (
+          {alunoEditando ? (
+            <div className="gerenciamento-alunos__form-group">
+              <label
+                htmlFor="aluno-matricula"
+                className="gerenciamento-alunos__form-label"
+              >
+                Matrícula
+              </label>
+              <Input
+                id="aluno-matricula"
+                value={form.matricula_id}
+                disabled
+              />
               <span className="gerenciamento-alunos__field-hint">
                 A matrícula não pode ser alterada após o vínculo inicial.
               </span>
-            )}
-            {errosForm.matricula_id && (
-              <span className="gerenciamento-alunos__field-error">
-                {errosForm.matricula_id}
-              </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <>
+              <div className="gerenciamento-alunos__form-group">
+                <label
+                  htmlFor="aluno-nome"
+                  className="gerenciamento-alunos__form-label"
+                >
+                  Nome completo
+                </label>
+                <Input
+                  id="aluno-nome"
+                  value={form.nome}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, nome: e.target.value }))
+                  }
+                  placeholder="Ex.: Ana Paula Souza"
+                />
+              </div>
+              <p className="gerenciamento-alunos__field-hint">
+                A matrícula será gerada automaticamente ao cadastrar.
+              </p>
+            </>
+          )}
 
           <div className="gerenciamento-alunos__form-group">
             <label
@@ -578,36 +548,27 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
             >
               Curso *
             </label>
-            {cursos.length > 0 ? (
-              <select
-                id="aluno-curso"
-                className="gerenciamento-alunos__select"
-                value={form.curso_id}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, curso_id: e.target.value }))
-                  setErrosForm((prev) => ({ ...prev, curso_id: '' }))
-                }}
-              >
-                <option value="">Selecione um curso...</option>
-                {cursos.map((curso) => (
-                  <option key={curso.id} value={curso.id}>
-                    {curso.nome}
-                    {curso.ativo === false ? ' (Inativo)' : ''}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <Input
-                id="aluno-curso"
-                value={form.curso_id}
-                onChange={(e) => {
-                  setForm((prev) => ({ ...prev, curso_id: e.target.value }))
-                  setErrosForm((prev) => ({ ...prev, curso_id: '' }))
-                }}
-                placeholder="UUID do curso"
-                error={errosForm.curso_id}
-              />
-            )}
+            <select
+              id="aluno-curso"
+              className="gerenciamento-alunos__select"
+              value={form.curso_id}
+              onChange={(e) => {
+                setForm((prev) => ({ ...prev, curso_id: e.target.value }))
+                setErrosForm((prev) => ({ ...prev, curso_id: '' }))
+              }}
+            >
+              <option value="">
+                {cursos.length > 0
+                  ? 'Selecione um curso...'
+                  : 'Nenhum curso disponível'}
+              </option>
+              {cursos.map((curso) => (
+                <option key={curso.id} value={curso.id}>
+                  {curso.nome}
+                  {curso.ativo === false ? ' (Inativo)' : ''}
+                </option>
+              ))}
+            </select>
             {errosForm.curso_id && (
               <span className="gerenciamento-alunos__field-error">
                 {errosForm.curso_id}
@@ -651,9 +612,13 @@ function GerenciamentoAlunos({ embedded = false, onDadosAlterados }) {
       >
         <div className="gerenciamento-alunos__form">
           <p className="gerenciamento-alunos__confirm-text">
-            Tem certeza que deseja excluir o cadastro do aluno de matrícula{' '}
-            <strong>{alunoExcluindo?.matricula_id}</strong>? Esta ação não pode
-            ser desfeita.
+            Tem certeza que deseja excluir o cadastro de{' '}
+            <strong>
+              {alunoExcluindo?.nome
+                ? `${alunoExcluindo.nome} (${alunoExcluindo.matricula_id})`
+                : `matrícula ${alunoExcluindo?.matricula_id}`}
+            </strong>
+            ? Esta ação não pode ser desfeita.
           </p>
           <div className="gerenciamento-alunos__modal-actions">
             <Button
