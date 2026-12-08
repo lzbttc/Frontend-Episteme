@@ -15,7 +15,7 @@ export function MatriculaProvider({ children }) {
   })
 
   const [periodoSelecionado, setPeriodoSelecionado] = useState(
-    () => estadoLocal?.periodoSelecionado || '2026.2'
+    () => estadoLocal?.periodoSelecionado || ''
   )
   const [periodoInfo, setPeriodoInfo] = useState(
     () => estadoLocal?.periodoInfo || null

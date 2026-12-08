@@ -1,7 +1,5 @@
 import DateTile from '../DateTile/DateTile'
-import Button from '../Button/Button'
 import { ClockIcon, MapPinIcon } from '../icons'
-import { PATHS } from '../../routes/paths'
 import './EventCard.css'
 
 /**
@@ -31,12 +29,6 @@ function EventCard({ event }) {
             {location}
           </span>
         </div>
-      </div>
-
-      <div className="event-card__action">
-        <Button variant="dark" size="sm" to={PATHS.emBreve}>
-          Ver detalhes
-        </Button>
       </div>
     </div>
   )
