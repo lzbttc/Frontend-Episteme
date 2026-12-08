@@ -1,0 +1,419 @@
+/* =============================================================================
+   Grade de Horários — EPIS Design System
+   ============================================================================= */
+
+.grade-horarios {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.grade-horarios__header-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px 32px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grade-horarios__header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.grade-horarios__title {
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: var(--color-text);
+  margin: 0 0 4px 0;
+  line-height: 1.2;
+}
+
+.grade-horarios__subtitle {
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.grade-horarios__perfil-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.grade-horarios__admin-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 16px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.grade-horarios__admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+}
+
+.grade-horarios__admin-field--grow {
+  flex: 1 1 280px;
+}
+
+.grade-horarios__admin-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.grade-horarios__admin-select {
+  height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.grade-horarios__proxima-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  padding: 18px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.grade-horarios__proxima-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grade-horarios__proxima-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.grade-horarios__proxima-titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.grade-horarios__proxima-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.grade-horarios__meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.grade-horarios__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.grade-horarios__dia-col {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 220px;
+  box-shadow: var(--shadow-sm);
+}
+
+.grade-horarios__dia-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.grade-horarios__dia-nome {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.grade-horarios__dia-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.grade-horarios__sem-aulas {
+  margin: 16px 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.grade-horarios__aulas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grade-horarios__aula-card {
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.grade-horarios__aula-card--proxima {
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-primary-dark);
+  box-shadow: var(--shadow-card);
+}
+
+.grade-horarios__aula-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.grade-horarios__aula-hora {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+}
+
+.grade-horarios__proxima-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.grade-horarios__aula-disciplina-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.grade-horarios__aula-disciplina-link:hover .grade-horarios__aula-disciplina {
+  color: var(--color-primary-dark);
+}
+
+.grade-horarios__aula-disciplina {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+
+.grade-horarios__aula-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+.grade-horarios__mobile-tabs {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.grade-horarios__mobile-pill {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 16px;
+  min-height: 38px;
+  border-radius: var(--radius-full);
+  color: var(--color-text-secondary);
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
+}
+
+.grade-horarios__mobile-pill:hover:not(.grade-horarios__mobile-pill--active) {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.grade-horarios__mobile-pill--active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.grade-horarios__mobile-pill--active:hover {
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+.grade-horarios__skeleton {
+  height: 76px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-soft) 25%,
+    var(--color-border) 50%,
+    var(--color-surface-soft) 75%
+  );
+  background-size: 200% 100%;
+  animation: grade-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes grade-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.grade-horarios__state--error {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.grade-horarios__state-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+
+.grade-horarios__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 48px 24px;
+  background-color: var(--color-surface-warm);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.grade-horarios__empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.grade-horarios__empty-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+@media (max-width: 1024px) {
+  .grade-horarios__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .grade-horarios__header-card {
+    padding: 20px;
+  }
+
+  .grade-horarios__title {
+    font-size: 1.5rem;
+  }
+
+  .grade-horarios__mobile-tabs {
+    display: inline-flex;
+  }
+
+  .grade-horarios__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .grade-horarios__dia-col--hidden-mobile {
+    display: none;
+  }
+}

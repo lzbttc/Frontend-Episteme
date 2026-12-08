@@ -1,0 +1,989 @@
+/* ==========================================================================
+   Central de Ajuda — EPIS Design System
+   Padrão visual unificado com a tela Minhas Disciplinas
+   ========================================================================== */
+
+.central-ajuda {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+/* ==========================================================================
+   Toast Notification (padrão Minhas Disciplinas)
+   ========================================================================== */
+.central-ajuda__toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background-color: var(--color-text);
+  color: var(--color-surface);
+  border-radius: 12px;
+  box-shadow: var(--shadow-modal);
+  font-size: 0.875rem;
+  font-weight: 500;
+  animation: slideInToast var(--duration-slow) var(--ease-emphasized);
+}
+
+.central-ajuda__toast-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.central-ajuda__toast-close {
+  background: none;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  margin-left: 8px;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.central-ajuda__toast-close:hover {
+  color: var(--color-surface);
+  transform: scale(1.15);
+}
+
+@keyframes slideInToast {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   1. Header Card (Breadcrumb + Title + Role Badge + Subtitle)
+   ========================================================================== */
+.central-ajuda__header-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 28px 32px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.central-ajuda__header-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.central-ajuda__header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Breadcrumbs */
+.central-ajuda__breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.central-ajuda__breadcrumb-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.central-ajuda__breadcrumb-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
+.central-ajuda__breadcrumb-link:active {
+  transform: scale(0.97);
+}
+
+.central-ajuda__breadcrumb-separator {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+
+.central-ajuda__breadcrumb-current {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.central-ajuda__title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.central-ajuda__page-title {
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.025em;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.central-ajuda__role-badge {
+  font-weight: 700;
+}
+
+.central-ajuda__page-subtitle {
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 0;
+  max-width: 820px;
+}
+
+/* ==========================================================================
+   2. Filter & Switcher Bar
+   ========================================================================== */
+.central-ajuda__filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+
+/* Segmented Pills */
+.central-ajuda__status-pills {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 9999px;
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.central-ajuda__status-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.central-ajuda__pill-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
+}
+
+.central-ajuda__pill-btn:hover:not(.central-ajuda__pill-btn--active) {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.central-ajuda__pill-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.central-ajuda__pill-btn--active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.central-ajuda__pill-btn--active:hover {
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+/* Search Box */
+.central-ajuda__search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 320px;
+  max-width: 100%;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.central-ajuda__search-icon {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+  color: var(--color-text-secondary);
+}
+
+.central-ajuda__search-input {
+  width: 100%;
+  height: 42px;
+  padding: 8px 36px 8px 38px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.central-ajuda__search-input::-webkit-search-cancel-button,
+.central-ajuda__search-input::-webkit-search-decoration,
+.central-ajuda__search-input::-webkit-search-results-button,
+.central-ajuda__search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none !important;
+}
+
+.central-ajuda__search-input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.central-ajuda__search-input:hover {
+  border-color: var(--color-border);
+}
+
+.central-ajuda__search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-input-focus);
+}
+
+.central-ajuda__search-clear {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--color-text-secondary);
+  font-size: 1.125rem;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__search-clear:hover {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+  transform: scale(1.1);
+}
+
+.central-ajuda__search-clear:active {
+  transform: scale(0.9);
+}
+
+/* ==========================================================================
+   3. Card Branco Principal
+   ========================================================================== */
+.central-ajuda__card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.central-ajuda__section-header .section-heading__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 2px 0;
+  letter-spacing: -0.02em;
+}
+
+.central-ajuda__section-header .section-heading__subtitle {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Feedback de busca ativa */
+.central-ajuda__search-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+
+.central-ajuda__search-feedback-clear {
+  background: none;
+  border: none;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  padding: 0;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__search-feedback-clear:hover {
+  text-decoration: underline;
+  color: var(--color-primary);
+}
+
+/* Guia de Uso (quando categoria ativa) */
+.central-ajuda__guide-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: box-shadow 0.2s ease;
+}
+
+.central-ajuda__guide-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.central-ajuda__guide-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.central-ajuda__guide-kicker {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-primary-dark);
+}
+
+.central-ajuda__guide-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.central-ajuda__guide-summary {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  line-height: 1.55;
+}
+
+.central-ajuda__guide-steps-wrapper {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.central-ajuda__guide-steps-heading {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text);
+}
+
+.central-ajuda__guide-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.central-ajuda__guide-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  padding: 8px 12px;
+  background-color: var(--color-surface-soft);
+  border-radius: 8px;
+}
+
+.central-ajuda__step-number {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.central-ajuda__step-text {
+  flex: 1;
+}
+
+/* Toolbar de Ações */
+.central-ajuda__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+
+.central-ajuda__toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.central-ajuda__toolbar-count {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.central-ajuda__toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.central-ajuda__action-link {
+  background: none;
+  border: none;
+  color: var(--color-primary-dark);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__action-link:hover {
+  opacity: 0.85;
+  text-decoration: underline;
+}
+
+.central-ajuda__action-sep {
+  color: var(--color-border);
+  font-size: 0.75rem;
+}
+
+/* Empty State */
+.central-ajuda__empty-state {
+  background-color: var(--color-surface-warm);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.central-ajuda__empty-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.central-ajuda__empty-desc {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+.central-ajuda__btn-reset {
+  margin-top: 8px;
+  background-color: var(--color-surface-soft);
+  color: var(--color-primary-dark);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__btn-reset:hover {
+  background-color: var(--color-surface-warm);
+  transform: translateY(var(--lift-button));
+}
+
+.central-ajuda__btn-reset:active {
+  transform: scale(var(--press-scale));
+}
+
+/* FAQ Section & Groups */
+.central-ajuda__faq-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.central-ajuda__faq-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.central-ajuda__faq-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 8px 2px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.central-ajuda__faq-group-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+
+.central-ajuda__faq-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.central-ajuda__faq-badges .badge {
+  border-radius: 8px;
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+  border: 0;
+  min-height: 24px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.central-ajuda__faq-resposta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.central-ajuda__faq-texto {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text);
+  line-height: 1.65;
+}
+
+.central-ajuda__faq-tags {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.central-ajuda__faq-tags-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.central-ajuda__faq-tags-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.central-ajuda__tag-btn {
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__tag-btn:hover {
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary);
+  background-color: #eff6ff;
+  transform: translateY(-1px);
+}
+
+.central-ajuda__tag-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+
+/* ==========================================================================
+   4. Canais de Atendimento (100% largura, 3 colunas no desktop)
+   ========================================================================== */
+.central-ajuda__quick-access-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.central-ajuda__quick-action-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.central-ajuda__tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  background-color: var(--color-surface-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
+}
+
+.central-ajuda__tile-btn:hover {
+  border-color: var(--color-border);
+  transform: translateY(var(--lift-card));
+  box-shadow: var(--shadow-sm);
+}
+
+.central-ajuda__tile-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.central-ajuda__tile-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.central-ajuda__tile-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.central-ajuda__tile-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   5. Modals (padrão Minhas Disciplinas)
+   ========================================================================== */
+.central-ajuda__modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: var(--overlay);
+  backdrop-filter: blur(3px);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: modalBackdropFade var(--duration-base) var(--ease-standard);
+}
+
+.central-ajuda__modal-content {
+  background-color: var(--color-surface);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  animation: modalPopIn var(--duration-slow) var(--ease-emphasized);
+}
+
+.central-ajuda__modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.central-ajuda__modal-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.central-ajuda__modal-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.central-ajuda__modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__modal-close:hover {
+  color: var(--color-text);
+  background-color: var(--color-surface-soft);
+}
+
+.central-ajuda__modal-body {
+  padding: 24px;
+  font-size: 0.875rem;
+  color: var(--color-text);
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.central-ajuda__modal-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  background-color: var(--color-surface-soft);
+  border-radius: 10px;
+  font-size: 0.8125rem;
+}
+
+.central-ajuda__modal-info-item strong {
+  color: var(--color-text);
+}
+
+.central-ajuda__modal-link {
+  color: var(--color-primary-dark);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.central-ajuda__modal-link:hover {
+  color: var(--color-primary);
+}
+
+.central-ajuda__modal-note {
+  padding: 12px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.central-ajuda__modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  background-color: var(--color-background);
+  border-top: 1px solid var(--color-border);
+}
+
+.central-ajuda__modal-btn-secondary {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__modal-btn-secondary:hover {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.central-ajuda__modal-btn-primary {
+  background-color: var(--color-primary-dark);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 18px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.central-ajuda__modal-btn-primary:hover {
+  background-color: var(--color-primary-dark);
+  transform: translateY(var(--lift-button));
+}
+
+.central-ajuda__modal-btn-primary:active {
+  transform: scale(var(--press-scale));
+}
+
+/* ==========================================================================
+   6. Responsive Adaptations
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .central-ajuda__filter-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .central-ajuda__header-card,
+  .central-ajuda__card,
+  .central-ajuda__quick-access-card {
+    padding: 20px;
+  }
+
+  .central-ajuda__page-title {
+    font-size: 1.5rem;
+  }
+
+  .central-ajuda__filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .central-ajuda__status-pills {
+    width: 100%;
+    overflow-x: auto;
+    padding: 3px;
+  }
+
+  .central-ajuda__pill-btn {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+  }
+
+  .central-ajuda__search-box {
+    width: 100%;
+  }
+
+  .central-ajuda__quick-action-tiles {
+    grid-template-columns: 1fr;
+  }
+}

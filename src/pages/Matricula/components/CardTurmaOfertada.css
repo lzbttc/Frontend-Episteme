@@ -1,0 +1,146 @@
+.turma-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s ease;
+}
+
+.turma-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.06);
+}
+
+.turma-card--selected {
+  border-color: #93c5fd;
+  background-color: #ffffff;
+}
+
+.turma-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.625rem;
+}
+
+.turma-card__meta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  letter-spacing: 0.02em;
+}
+
+.turma-card__select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.turma-card__select-btn:hover {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.turma-card__select-btn--active {
+  background-color: var(--color-primary, #3b82f6);
+  border-color: var(--color-primary, #3b82f6);
+  color: #ffffff;
+}
+
+.turma-card__select-btn--active:hover {
+  background-color: var(--color-primary-dark, #1d4ed8);
+  border-color: var(--color-primary-dark, #1d4ed8);
+}
+
+.turma-card__checkbox-empty {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 3px;
+}
+
+.turma-card__badge-periodo {
+  flex-shrink: 0;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  background-color: var(--color-primary, #3b82f6);
+  color: var(--color-surface, #ffffff);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.turma-card__title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--color-text, #090d16);
+  margin: 0 0 0.4rem 0;
+  letter-spacing: -0.01em;
+}
+
+.turma-card__teacher {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #71717a);
+  margin-bottom: 0.875rem;
+}
+
+.turma-card__teacher-icon {
+  color: var(--color-text-secondary, #71717a);
+}
+
+.turma-card__schedule-pill {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  border: none;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--color-text, #090d16);
+  font-weight: 500;
+  margin-bottom: 1rem;
+}
+
+.turma-card__schedule-icon {
+  color: var(--color-text-secondary, #71717a);
+  flex-shrink: 0;
+}
+
+.turma-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary, #71717a);
+  border-top: 1px solid var(--color-border, #e2e8f0);
+  padding-top: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.turma-card__modality {
+  color: var(--color-text-secondary, #71717a);
+}

@@ -1,10 +1,14 @@
-import './styles/App.css'
+import { AuthProvider } from './context/AuthProvider'
+import { NotificacoesProvider } from './context/NotificacoesProvider'
+import AppRoutes from './routes/AppRoutes'
 
 function App() {
   return (
-    <div>
-      <h1>Epis</h1>
-    </div>
+    <AuthProvider>
+      <NotificacoesProvider>
+        <AppRoutes />
+      </NotificacoesProvider>
+    </AuthProvider>
   )
 }
 

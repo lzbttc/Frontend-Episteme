@@ -1,0 +1,405 @@
+/* =============================================================================
+   Painel da Coordenação — Episteme Design System
+   ============================================================================= */
+
+.painel-coordenacao {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.painel-coordenacao__header-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.painel-coordenacao__title {
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.painel-coordenacao__subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+
+.painel-coordenacao__nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.painel-coordenacao__tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+
+.painel-coordenacao__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.painel-coordenacao__tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 18px;
+  min-height: 38px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.painel-coordenacao__tab:hover:not(.painel-coordenacao__tab--active) {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.painel-coordenacao__tab:active {
+  transform: scale(var(--press-scale));
+}
+
+.painel-coordenacao__tab--active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.painel-coordenacao__tab--active:hover {
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+.painel-coordenacao__tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 420px;
+  animation: painelTabFadeIn var(--duration-fast) var(--ease-standard);
+}
+
+.painel-coordenacao__tab-panel[hidden] {
+  display: none !important;
+}
+
+@keyframes painelTabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Linha 1: Grid 2:1 (Resumo do Período + Próximos Marcos azul) */
+.painel-coordenacao__overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.painel-coordenacao__summary-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.painel-coordenacao__summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.painel-coordenacao__mini-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-soft);
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.painel-coordenacao__mini-kpi:hover {
+  transform: translateY(var(--lift-card));
+  box-shadow: var(--shadow-sm);
+}
+
+.painel-coordenacao__mini-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
+.painel-coordenacao__mini-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1.1;
+}
+
+.painel-coordenacao__mini-kpi-meta {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+/* Destaque azul Próximos Marcos */
+.painel-coordenacao__highlight-card {
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.painel-coordenacao__highlight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.painel-coordenacao__highlight-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.painel-coordenacao__highlight-tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  color: var(--color-primary-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.painel-coordenacao__highlight-title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-surface);
+}
+
+.painel-coordenacao__highlight-sub {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.painel-coordenacao__highlight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.painel-coordenacao__highlight-item {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.painel-coordenacao__highlight-item strong {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.painel-coordenacao__highlight-item span {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.painel-coordenacao__highlight-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px dashed rgba(255, 255, 255, 0.3);
+}
+
+.painel-coordenacao__highlight-empty-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--color-surface);
+  line-height: 1.35;
+}
+
+.painel-coordenacao__highlight-empty-desc {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.painel-coordenacao__highlight-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.painel-coordenacao__highlight-link:hover {
+  text-decoration: underline;
+}
+
+/* Linha 2: Acessos rápidos */
+.painel-coordenacao__quick-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.painel-coordenacao__quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.painel-coordenacao__quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-soft);
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.painel-coordenacao__quick-btn:hover {
+  transform: translateY(var(--lift-card));
+  box-shadow: var(--shadow-card-hover);
+}
+
+.painel-coordenacao__quick-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.painel-coordenacao__quick-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.painel-coordenacao__quick-sub {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+  line-height: 1.35;
+}
+
+@media (max-width: 1024px) {
+  .painel-coordenacao__overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .painel-coordenacao__quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .painel-coordenacao__header-card {
+    padding: 20px;
+  }
+
+  .painel-coordenacao__title {
+    font-size: 1.5rem;
+  }
+
+  .painel-coordenacao__summary-grid,
+  .painel-coordenacao__quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
