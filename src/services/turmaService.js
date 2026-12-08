@@ -84,6 +84,7 @@ function mapearModulo(modulo) {
   return {
     id: modulo.id,
     title: modulo.titulo,
+    ordem: modulo.ordem ?? 0,
     status: modulo.status ?? 'pending',
     items: materiais.map(mapearMaterial),
   }
@@ -151,7 +152,8 @@ async function obterDesempenho(id) {
   }
 }
 
-export async function obterTurma(id) {
+export async function obterTurma(id, { ehDocente = false } = {}) {
+  if (!id) return null
   let turmaApi
   try {
     turmaApi = await requisitar('turma', `/turmas/${id}`)
@@ -163,10 +165,10 @@ export async function obterTurma(id) {
   }
 
   const [discipline, modules, activities, desempenho] = await Promise.all([
-    obterDisciplina(id),
+    ehDocente ? Promise.resolve(null) : obterDisciplina(id),
     obterModulos(id),
     obterAtividades(id),
-    obterDesempenho(id),
+    ehDocente ? Promise.resolve(null) : obterDesempenho(id),
   ])
 
   return {
@@ -188,8 +190,131 @@ export async function baixarMaterial(id) {
   return baixarArquivo('turma', `/materiais/${id}/arquivo`)
 }
 
-export async function enviarEntregaAtividade(id) {
+export async function enviarEntregaAtividade(id, arquivo = null) {
+  if (arquivo) {
+    const formulario = new FormData()
+    formulario.append('arquivo', arquivo)
+    return requisitar('turma', `/atividades/${id}/entrega`, {
+      metodo: 'POST',
+      formulario,
+    })
+  }
   return requisitar('turma', `/atividades/${id}/entrega`, { metodo: 'POST' })
+}
+
+export async function criarAtividade(turmaId, payload) {
+  return requisitar('turma', `/turmas/${turmaId}/atividades`, {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function criarModulo(turmaId, payload) {
+  return requisitar('turma', `/turmas/${turmaId}/modulos`, {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function criarMaterial(moduloId, payload) {
+  return requisitar('turma', `/modulos/${moduloId}/materiais`, {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function criarAvisoTurma(turmaId, payload) {
+  return requisitar('turma', `/turmas/${turmaId}/avisos`, {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function listarAvaliacoesTurma(turmaId) {
+  try {
+    const res = await requisitar('turma', `/turmas/${turmaId}/avaliacoes`)
+    return {
+      avaliacoes: res?.avaliacoes || [],
+      somaPesos: Number(res?.soma_pesos ?? 0),
+    }
+  } catch (err) {
+    if (err instanceof ErroApi && err.status === 404) {
+      return { avaliacoes: [], somaPesos: 0 }
+    }
+    throw err
+  }
+}
+
+export async function criarAvaliacaoTurma(turmaId, payload) {
+  return requisitar('turma', `/turmas/${turmaId}/avaliacoes`, {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function lancarNotaAvaliacao(avaliacaoId, alunoId, valor) {
+  return requisitar('turma', `/avaliacoes/${avaliacaoId}/notas/${alunoId}`, {
+    metodo: 'PUT',
+    corpo: { valor: Number(valor) },
+  })
+}
+
+export async function registrarChamadaTurma(turmaId, { data, presencas }) {
+  return requisitar('turma', `/turmas/${turmaId}/chamadas`, {
+    metodo: 'POST',
+    corpo: { data, presencas },
+  })
+}
+
+export async function listarProfessores(offset = 0, limit = 100) {
+  const res = await requisitar(
+    'turma',
+    `/professores/?offset=${offset}&limit=${limit}`
+  )
+  return res?.professores || []
+}
+
+export async function enriquecerNomesProfessores(professores) {
+  if (!Array.isArray(professores) || professores.length === 0) return []
+  const cache = new Map()
+  return Promise.all(
+    professores.map(async (prof) => {
+      if (prof.nome || !prof.usuario_id) return prof
+      if (!cache.has(prof.usuario_id)) {
+        cache.set(
+          prof.usuario_id,
+          requisitar('identidade', `/usuarios/${prof.usuario_id}`).catch(
+            () => null
+          )
+        )
+      }
+      const usuario = await cache.get(prof.usuario_id)
+      return {
+        ...prof,
+        nome: usuario?.nome || prof.nome || null,
+      }
+    })
+  )
+}
+
+export async function criarProfessor(payload) {
+  return requisitar('turma', '/professores/', {
+    metodo: 'POST',
+    corpo: payload,
+  })
+}
+
+export async function atualizarProfessor(professorId, payload) {
+  return requisitar('turma', `/professores/${professorId}`, {
+    metodo: 'PUT',
+    corpo: payload,
+  })
+}
+
+export async function excluirProfessor(professorId) {
+  return requisitar('turma', `/professores/${professorId}`, {
+    metodo: 'DELETE',
+  })
 }
 
 export async function listarTurmas(offset = 0, limit = 100) {
@@ -204,6 +329,11 @@ export async function obterTurmaDetalhe(turmaId) {
   return requisitar('turma', `/turmas/${turmaId}`)
 }
 
+export async function listarAlunosDaTurma(turmaId) {
+  const resposta = await requisitar('turma', `/turmas/${turmaId}/alunos`)
+  return Array.isArray(resposta) ? resposta : resposta?.alunos || []
+}
+
 export async function criarTurma(payload) {
   return requisitar('turma', '/turmas/', {
     metodo: 'POST',
@@ -215,6 +345,15 @@ export async function atualizarTurma(turmaId, payload) {
   return requisitar('turma', `/turmas/${turmaId}`, {
     metodo: 'PUT',
     corpo: payload,
+  })
+}
+
+export async function enviarDocumentoArquivoTurma(turmaId, arquivo) {
+  const formData = new FormData()
+  formData.append('arquivo', arquivo)
+  return requisitar('turma', `/turmas/${turmaId}/documentos/arquivo`, {
+    metodo: 'POST',
+    formData,
   })
 }
 
