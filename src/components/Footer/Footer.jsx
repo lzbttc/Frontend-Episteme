@@ -7,13 +7,13 @@ function Footer() {
     <footer className="footer">
       <div className="footer__container">
         <nav className="footer__links" aria-label="Links institucionais">
-          <Link to={PATHS.emBreve} className="footer__link">
+          <Link to={PATHS.termosUso} className="footer__link">
             Termos de Uso
           </Link>
           <span className="footer__dot" aria-hidden="true">
             •
           </span>
-          <Link to={PATHS.emBreve} className="footer__link">
+          <Link to={PATHS.politicaPrivacidade} className="footer__link">
             Política de Privacidade
           </Link>
           <span className="footer__dot" aria-hidden="true">
@@ -25,7 +25,7 @@ function Footer() {
         </nav>
 
         <div className="footer__info">
-          <span className="footer__brand">Epis</span>
+          <span className="footer__brand">Episteme</span>
           <span className="footer__dot" aria-hidden="true">
             •
           </span>

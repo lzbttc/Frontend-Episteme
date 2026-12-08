@@ -306,3 +306,18 @@
     justify-content: center;
   }
 }
+
+.header__role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm, 6px);
+  background-color: var(--color-primary, #1d4ed8);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}

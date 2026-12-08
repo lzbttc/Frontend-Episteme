@@ -4,10 +4,12 @@ import logo from '../../assets/logo.svg'
 import {
   BellIcon,
   BookOpenIcon,
+  CalendarIcon,
   ChevronDownIcon,
+  ClockIcon,
   HelpCircleIcon,
+  LayoutDashboardIcon,
   UserIcon,
-  MegaphoneIcon,
   UserOutlineIcon,
   LogoutIcon,
 } from '../icons'
@@ -27,7 +29,7 @@ import './Header.css'
  * Quando o usuário é administrador (Coordenação), exibe atalho institucional discreto para Gerenciar Notícias.
  */
 function Header() {
-  const { aluno, eAdmin, logout } = useAuth()
+  const { aluno, eAdmin, eProfessor, logout } = useAuth()
   const { temNaoLidas } = useNotificacoes()
   const navigate = useNavigate()
   const location = useLocation()
@@ -37,19 +39,16 @@ function Header() {
   const avatarUrlRef = useRef(null)
 
   const student = aluno || { name: 'Usuário', matricula: '' }
-  const abaAtual =
-    new URLSearchParams(location.search).get('aba') || 'visao-geral'
   const isPainelAtivo =
-    location.pathname === PATHS.inicio && abaAtual === 'visao-geral'
-  const isAlunosAtivo =
-    (location.pathname === PATHS.inicio && abaAtual === 'alunos') ||
-    location.pathname === PATHS.gerenciamentoAlunos
-  const isTurmasAtivo =
-    (location.pathname === PATHS.inicio && abaAtual === 'turmas') ||
-    location.pathname === PATHS.gerenciamentoTurmas
-  const isGerenciamentoAtivo =
-    (location.pathname === PATHS.inicio && abaAtual === 'noticias') ||
+    location.pathname === PATHS.inicio ||
+    location.pathname === PATHS.gerenciamentoAlunos ||
+    location.pathname === PATHS.gerenciamentoProfessores ||
+    location.pathname === PATHS.gerenciamentoTurmas ||
     location.pathname === PATHS.gerenciamentoNoticias
+  const isDocentePainelAtivo = eProfessor && location.pathname === PATHS.inicio
+  const isDocenteTurmasAtivo = location.pathname === PATHS.gerenciamentoTurmas
+  const isGradeAtivo = location.pathname === PATHS.gradeHorarios
+  const isCalendarioAtivo = location.pathname === PATHS.calendario
 
   useEffect(() => {
     let ativo = true
@@ -168,7 +167,7 @@ function Header() {
         </Link>
 
         <div className="header__actions">
-          {/* Navegação administrativa discreta exclusiva para a Coordenação */}
+          {/* Navegação administrativa limpa para a Coordenação (3 itens principais) */}
           {eAdmin && (
             <>
               <Link
@@ -179,48 +178,88 @@ function Header() {
                 title="Painel da Coordenação"
                 aria-current={isPainelAtivo ? 'page' : undefined}
               >
+                <LayoutDashboardIcon size={16} aria-hidden="true" />
                 <span>Painel</span>
               </Link>
 
               <Link
-                to={`${PATHS.inicio}?aba=alunos`}
+                to={PATHS.gradeHorarios}
                 className={`header__admin-link ${
-                  isAlunosAtivo ? 'header__admin-link--active' : ''
+                  isGradeAtivo ? 'header__admin-link--active' : ''
                 }`}
-                title="Gerenciamento de Alunos da Coordenação"
-                aria-current={isAlunosAtivo ? 'page' : undefined}
+                title="Grade de Horários"
+                aria-current={isGradeAtivo ? 'page' : undefined}
               >
-                <UserOutlineIcon size={16} aria-hidden="true" />
-                <span>Alunos</span>
+                <ClockIcon size={16} aria-hidden="true" />
+                <span>Grade de Horários</span>
               </Link>
 
               <Link
-                to={`${PATHS.inicio}?aba=turmas`}
+                to={PATHS.calendario}
                 className={`header__admin-link ${
-                  isTurmasAtivo ? 'header__admin-link--active' : ''
+                  isCalendarioAtivo ? 'header__admin-link--active' : ''
                 }`}
-                title="Gerenciamento de Turmas"
-                aria-current={isTurmasAtivo ? 'page' : undefined}
+                title="Calendário Acadêmico"
+                aria-current={isCalendarioAtivo ? 'page' : undefined}
               >
-                <BookOpenIcon size={16} aria-hidden="true" />
-                <span>Turmas</span>
-              </Link>
-
-              <Link
-                to={`${PATHS.inicio}?aba=noticias`}
-                className={`header__admin-link ${
-                  isGerenciamentoAtivo ? 'header__admin-link--active' : ''
-                }`}
-                title="Gerenciamento de Notícias da Coordenação"
-                aria-current={isGerenciamentoAtivo ? 'page' : undefined}
-              >
-                <MegaphoneIcon size={16} aria-hidden="true" />
-                <span>Notícias</span>
+                <CalendarIcon size={16} aria-hidden="true" />
+                <span>Calendário</span>
               </Link>
             </>
           )}
 
-          {!eAdmin && (
+          {/* Navegação docente para Professor */}
+          {eProfessor && (
+            <>
+              <Link
+                to={PATHS.inicio}
+                className={`header__admin-link ${
+                  isDocentePainelAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Painel Docente"
+                aria-current={isDocentePainelAtivo ? 'page' : undefined}
+              >
+                <span>Painel</span>
+              </Link>
+
+              <Link
+                to={PATHS.gerenciamentoTurmas}
+                className={`header__admin-link ${
+                  isDocenteTurmasAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Minhas Turmas"
+                aria-current={isDocenteTurmasAtivo ? 'page' : undefined}
+              >
+                <BookOpenIcon size={16} aria-hidden="true" />
+                <span>Minhas Turmas</span>
+              </Link>
+
+              <Link
+                to={PATHS.gradeHorarios}
+                className={`header__admin-link ${
+                  isGradeAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Grade de Horários"
+                aria-current={isGradeAtivo ? 'page' : undefined}
+              >
+                <CalendarIcon size={16} aria-hidden="true" />
+                <span>Grade de Horários</span>
+              </Link>
+
+              <Link
+                to={PATHS.calendario}
+                className={`header__admin-link ${
+                  isCalendarioAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Calendário Acadêmico"
+                aria-current={isCalendarioAtivo ? 'page' : undefined}
+              >
+                <span>Calendário</span>
+              </Link>
+            </>
+          )}
+
+          {!eAdmin && !eProfessor && (
             <button
               className="header__icon-btn"
               title="Notificações"
@@ -262,9 +301,13 @@ function Header() {
 
             <div className="header__user-info">
               <span className="header__user-name">{student.name}</span>
-              <span className="header__user-sub">
-                {student.matricula || (eAdmin ? 'Coordenação' : '')}
-              </span>
+              {eProfessor ? (
+                <span className="header__role-badge">Docente</span>
+              ) : (
+                <span className="header__user-sub">
+                  {student.matricula || (eAdmin ? 'Coordenação' : '')}
+                </span>
+              )}
             </div>
 
             <button

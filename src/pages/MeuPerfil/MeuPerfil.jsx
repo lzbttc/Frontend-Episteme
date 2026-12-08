@@ -63,10 +63,10 @@ function formatarTelefoneExibicao(valor) {
 
 // ─── Carregamento de dados ──────────────────────────────────────────────────
 
-async function carregarPerfil(eAdmin) {
+async function carregarPerfil(eAdmin, eProfessor) {
   const usuarioId = lerUsuarioId(obterToken())
 
-  if (eAdmin) {
+  if (eAdmin || eProfessor) {
     const usuario = await obterUsuarioAtual()
     return {
       usuario,
@@ -128,10 +128,13 @@ function CampoInfo({ label, value, fullWidth = false, className = '' }) {
 
 function MeuPerfil() {
   usePageTitle('Meu Perfil')
-  const { eAdmin, atualizarSessaoUsuario } = useAuth()
+  const { eAdmin, eProfessor, atualizarSessaoUsuario } = useAuth()
   const { toast, showToast, clearToast } = useToast()
 
-  const carregarDados = useCallback(() => carregarPerfil(eAdmin), [eAdmin])
+  const carregarDados = useCallback(
+    () => carregarPerfil(eAdmin, eProfessor),
+    [eAdmin, eProfessor]
+  )
   const { data, loading, error, execute } = useAsyncData(carregarDados, [
     carregarDados,
   ])
@@ -237,7 +240,9 @@ function MeuPerfil() {
 
   const nomeExibicao = usuario?.nome || '—'
   const matriculaExibicao = aluno?.matricula_id || usuario?.matricula || '—'
-  const cursoExibicao = curso?.nome || (eAdmin ? 'Coordenação Acadêmica' : '—')
+  const cursoExibicao =
+    curso?.nome ||
+    (eAdmin ? 'Coordenação Acadêmica' : eProfessor ? 'Corpo Docente' : '—')
   const campusExibicao = curso?.campus || ''
   const modalidadeExibicao =
     curso?.modalidade && curso?.tipo_formacao
@@ -611,7 +616,7 @@ function MeuPerfil() {
         <div>
           <h1 className="meu-perfil__title">Meu Perfil</h1>
           <p className="meu-perfil__subtitle">
-            {eAdmin
+            {eAdmin || eProfessor
               ? 'Consulte e atualize suas informações pessoais.'
               : 'Consulte suas informações pessoais e acadêmicas.'}
           </p>
@@ -649,6 +654,10 @@ function MeuPerfil() {
             <p className="meu-perfil__identity-curso">
               Coordenação Acadêmica · Perfil Administrativo
             </p>
+          ) : eProfessor ? (
+            <p className="meu-perfil__identity-curso">
+              Corpo Docente · Perfil Docente
+            </p>
           ) : (
             <>
               {(aluno?.matricula_id || usuario?.matricula) && (
@@ -679,17 +688,16 @@ function MeuPerfil() {
               Informações pessoais e de contato do usuário.
             </p>
           </div>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={abrirModal}
+            className="meu-perfil__btn-editar"
+          >
+            <EditIcon size={14} />
+            Editar dados
+          </Button>
         </div>
-
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={abrirModal}
-          className="meu-perfil__btn-editar"
-        >
-          <EditIcon size={14} />
-          Editar dados
-        </Button>
 
         <div
           className={`meu-perfil__campos-grid ${
@@ -736,7 +744,7 @@ function MeuPerfil() {
       </section>
 
       {/* ── 4. Dados Acadêmicos (apenas estudante com vínculo) ── */}
-      {!eAdmin && Boolean(aluno) && (
+      {!eAdmin && !eProfessor && Boolean(aluno) && (
         <section className="meu-perfil__section-card">
           <div className="meu-perfil__section-header">
             <div>

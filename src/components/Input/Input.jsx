@@ -1,6 +1,8 @@
+import { useId } from 'react'
 import './Input.css'
 
 function Input({
+  label,
   type = 'text',
   placeholder = '',
   value,
@@ -15,11 +17,13 @@ function Input({
   'aria-describedby': ariaDescribedBy,
   ...rest
 }) {
-  const errorId = id && error ? `${id}-error` : undefined
+  const autoId = useId()
+  const inputId = id || (label ? `input-${autoId}` : undefined)
+  const errorId = inputId && error ? `${inputId}-error` : undefined
   const describedBy =
     [ariaDescribedBy, errorId].filter(Boolean).join(' ') || undefined
 
-  return (
+  const inputEl = (
     <input
       className={`input ${error ? 'input--error' : ''} ${className}`}
       type={type}
@@ -28,13 +32,27 @@ function Input({
       onChange={onChange}
       disabled={disabled}
       name={name}
-      id={id}
+      id={inputId}
       required={required}
       autoComplete={autoComplete}
       aria-invalid={error ? true : undefined}
       aria-describedby={describedBy}
       {...rest}
     />
+  )
+
+  if (!label) {
+    return inputEl
+  }
+
+  return (
+    <div className="input-field">
+      <label htmlFor={inputId} className="input-field__label">
+        {label}
+        {required ? ' *' : ''}
+      </label>
+      {inputEl}
+    </div>
   )
 }
 

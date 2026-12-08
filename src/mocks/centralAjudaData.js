@@ -525,17 +525,17 @@ export const FAQS_AJUDA = [
     id: 'faq-mat-3',
     categoriaId: 'matricula',
     pergunta:
-      'Como a coordenação processa quebras de pré-requisito e vagas adicionais?',
+      'Como a coordenação gerencia vínculos de alunos, cursos e vagas nas turmas?',
     resposta:
-      'A coordenação acessa o módulo de homologação acadêmica, avalia o histórico do discente e a disponibilidade física de espaço na turma. O deferimento é registrado no sistema e reflete imediatamente na enturmação do estudante.',
+      'A coordenação acessa o Painel da Coordenação para cadastrar e editar cursos, ativar ou inativar vínculos de alunos e gerenciar a capacidade e os matriculados em cada turma do período letivo.',
     perfis: [PERFIS.COORDENACAO],
     destaque: true,
     tags: [
       'coordenacao',
-      'pre-requisito',
+      'cursos',
       'vagas',
-      'homologacao',
-      'deferimento',
+      'turmas',
+      'alunos',
     ],
   },
   {
@@ -741,7 +741,7 @@ export const FAQS_AJUDA = [
     pergunta: 'Como funcionam os alertas no ícone de sino do cabeçalho?',
     resposta:
       'O sino no cabeçalho sinaliza alertas importantes do sistema, como novos materiais compartilhados, notas divulgadas, avisos de prazos de entrega próximos e comunicados urgentes da coordenação.',
-    perfis: [PERFIS.ALUNO, PERFIS.PROFESSOR, PERFIS.COORDENACAO],
+    perfis: [PERFIS.ALUNO],
     destaque: true,
     tags: ['notificacoes', 'sino', 'alertas', 'mensagens', 'prazos'],
   },
