@@ -26,10 +26,6 @@
   box-shadow: var(--shadow-card);
 }
 
-.accordion__item--highlighted {
-  border-left: 4px solid var(--color-primary);
-}
-
 .accordion__item--open {
   border-color: #cbd5e1;
   box-shadow: var(--shadow-card-hover);

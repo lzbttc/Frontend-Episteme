@@ -36,11 +36,14 @@
 
 .breadcrumb__link:hover,
 .breadcrumb__button:hover {
-  color: var(--color-primary);
+  color: var(--color-primary-dark);
+  text-decoration: underline;
 }
 
 .breadcrumb__separator {
-  color: var(--color-border);
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-secondary);
   user-select: none;
 }
 

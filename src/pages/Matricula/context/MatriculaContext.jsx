@@ -5,7 +5,7 @@ const CHAVE_STORAGE = 'episteme_matricula_estado'
 const MatriculaContext = createContext(null)
 
 export function MatriculaProvider({ children }) {
-  const [estadoLocal, setEstadoLocal] = useState(() => {
+  const [estadoLocal] = useState(() => {
     try {
       const salvo = sessionStorage.getItem(CHAVE_STORAGE)
       return salvo ? JSON.parse(salvo) : null
@@ -26,6 +26,9 @@ export function MatriculaProvider({ children }) {
   const [solicitacaoRecente, setSolicitacaoRecente] = useState(
     () => estadoLocal?.solicitacaoRecente || null
   )
+  const [solicitacaoEmEdicao, setSolicitacaoEmEdicao] = useState(
+    () => estadoLocal?.solicitacaoEmEdicao || null
+  )
 
   // Sincroniza com sessionStorage
   useEffect(() => {
@@ -37,12 +40,13 @@ export function MatriculaProvider({ children }) {
           periodoInfo,
           turmasSelecionadas,
           solicitacaoRecente,
+          solicitacaoEmEdicao,
         })
       )
     } catch {
       // Ignora falhas de storage
     }
-  }, [periodoSelecionado, periodoInfo, turmasSelecionadas, solicitacaoRecente])
+  }, [periodoSelecionado, periodoInfo, turmasSelecionadas, solicitacaoRecente, solicitacaoEmEdicao])
 
   const selecionarTurma = useCallback((turma) => {
     setTurmasSelecionadas((prev) => {
@@ -74,6 +78,46 @@ export function MatriculaProvider({ children }) {
     setTurmasSelecionadas([])
   }, [])
 
+  const iniciarEdicao = useCallback((solicitacao, turmasDisponiveis = []) => {
+    if (!solicitacao) return
+    setSolicitacaoEmEdicao(solicitacao)
+    if (solicitacao.periodo_letivo) {
+      setPeriodoSelecionado(solicitacao.periodo_letivo)
+    }
+
+    const ids = Array.isArray(solicitacao.turmas_ids)
+      ? solicitacao.turmas_ids.map(String)
+      : []
+
+    if (ids.length > 0 && Array.isArray(turmasDisponiveis) && turmasDisponiveis.length > 0) {
+      const turmasCorrespondentes = turmasDisponiveis.filter((t) => ids.includes(String(t.id)))
+      const idsEncontrados = new Set(turmasCorrespondentes.map((t) => String(t.id)))
+      const turmasFaltantes = ids
+        .filter((id) => !idsEncontrados.has(id))
+        .map((id) => ({
+          id,
+          nome: `Turma (${id.slice(0, 8)})`,
+          disciplina: 'Disciplina Selecionada',
+          codigo: 'MAT',
+          carga_horaria: 60,
+        }))
+
+      setTurmasSelecionadas([...turmasCorrespondentes, ...turmasFaltantes])
+    }
+  }, [])
+
+  const cancelarEdicao = useCallback(() => {
+    setSolicitacaoEmEdicao(null)
+    setTurmasSelecionadas([])
+  }, [])
+
+  const finalizarEdicao = useCallback((solicitacaoAtualizada) => {
+    setSolicitacaoEmEdicao(null)
+    if (solicitacaoAtualizada) {
+      setSolicitacaoRecente(solicitacaoAtualizada)
+    }
+  }, [])
+
   // Carga horária total (padrão de 60h por turma conforme o protótipo, ou carga horária específica)
   const cargaHorariaTotal = useMemo(() => {
     return turmasSelecionadas.reduce((total, t) => {
@@ -99,6 +143,12 @@ export function MatriculaProvider({ children }) {
       quantidadeTurmas: turmasSelecionadas.length,
       solicitacaoRecente,
       setSolicitacaoRecente,
+      solicitacaoEmEdicao,
+      setSolicitacaoEmEdicao,
+      modoEdicao: Boolean(solicitacaoEmEdicao),
+      iniciarEdicao,
+      cancelarEdicao,
+      finalizarEdicao,
     }),
     [
       periodoSelecionado,
@@ -111,6 +161,10 @@ export function MatriculaProvider({ children }) {
       limparSelecao,
       cargaHorariaTotal,
       solicitacaoRecente,
+      solicitacaoEmEdicao,
+      iniciarEdicao,
+      cancelarEdicao,
+      finalizarEdicao,
     ]
   )
 
@@ -121,6 +175,7 @@ export function MatriculaProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useMatricula() {
   const contexto = useContext(MatriculaContext)
   if (!contexto) {

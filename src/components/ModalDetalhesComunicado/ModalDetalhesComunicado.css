@@ -88,8 +88,8 @@
 /* 4. Resumo */
 .modal-detalhes-comunicado__summary-section {
   background-color: var(--color-background, #f8fafc);
-  border-left: 3px solid var(--color-primary, #3b82f6);
-  border-radius: 0 8px 8px 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 8px);
   padding: 12px 16px;
   min-width: 0;
 }
@@ -154,7 +154,6 @@
 .modal-detalhes-comunicado__draft-notice {
   background-color: #f8fafc;
   border: 1px solid #cbd5e1;
-  border-left: 4px solid #64748b;
   border-radius: var(--radius-sm, 6px);
   padding: 12px 14px;
   font-size: 0.8125rem;

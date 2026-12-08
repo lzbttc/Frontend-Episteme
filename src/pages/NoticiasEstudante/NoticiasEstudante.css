@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Página de Notícias e Comunicados do Estudante
+   Página de Notícias e Comunicados Institucionais
+   Padrão visual unificado (Header Card + Filter Bar + Main Card)
    ========================================================================== */
 
 .noticias-estudante {
@@ -7,200 +8,356 @@
   flex-direction: column;
   gap: 24px;
   width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 16px 40px;
 }
 
-/* Cabeçalho */
-.noticias-estudante__header {
+/* Estados de carregamento / erro */
+.noticias-estudante__state {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 64px 24px;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  box-shadow: var(--shadow-sm);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  padding-bottom: 8px;
 }
 
-.noticias-estudante__title-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.noticias-estudante__state p {
+  margin: 0;
 }
 
-.noticias-estudante__icon-badge {
+.noticias-estudante__state--error {
+  color: var(--color-danger);
+}
+
+.noticias-estudante__retry-btn {
+  margin-top: 8px;
+}
+
+/* ==========================================================================
+   1. Header Card (Breadcrumb + Title + Subtitle — padrão Notificações)
+   ========================================================================== */
+.noticias-estudante__header-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s ease;
+}
+
+.noticias-estudante__header-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.noticias-estudante__header-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.noticias-estudante__header-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+
+/* Breadcrumbs */
+.noticias-estudante__breadcrumbs {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background-color: #eff6ff;
-  color: var(--color-primary, #2563eb);
-  flex-shrink: 0;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.noticias-estudante__breadcrumb-link {
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.noticias-estudante__breadcrumb-link:hover {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+}
+
+.noticias-estudante__breadcrumb-link:active {
+  transform: scale(0.97);
+}
+
+.noticias-estudante__breadcrumb-separator {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-secondary);
+}
+
+.noticias-estudante__breadcrumb-current {
+  color: var(--color-text);
+  font-weight: 600;
 }
 
 .noticias-estudante__title {
+  font-family: var(--font-family);
+  font-size: 1.875rem;
+  font-weight: 800;
+  color: var(--color-text);
+  letter-spacing: -0.025em;
   margin: 0;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-text, #0f172a);
-  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .noticias-estudante__subtitle {
-  margin: 4px 0 0 0;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary, #64748b);
-  line-height: 1.4;
+  font-family: var(--font-family);
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin: 0;
 }
 
-/* Toolbar de Pesquisa */
-.noticias-estudante__toolbar {
+.noticias-estudante__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.noticias-estudante__admin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ==========================================================================
+   2. Filter & Switcher Bar (padrão Notificações)
+   ========================================================================== */
+.noticias-estudante__filter-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background-color: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: 12px;
-  padding: 12px 18px;
+  flex-wrap: wrap;
 }
 
-.noticias-estudante__search-wrapper {
+.noticias-estudante__status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: 4px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.noticias-estudante__pill-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 8px 18px;
+  min-height: 38px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+  user-select: none;
+}
+
+.noticias-estudante__pill-btn:hover:not(.noticias-estudante__pill-btn--active) {
+  background-color: var(--color-surface-soft);
+  color: var(--color-text);
+}
+
+.noticias-estudante__pill-btn:active {
+  transform: scale(var(--press-scale));
+}
+
+.noticias-estudante__pill-btn--active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.35);
+}
+
+.noticias-estudante__pill-btn--active:hover {
+  background-color: var(--color-primary-dark);
+  color: var(--color-surface);
+}
+
+.noticias-estudante__search-box {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
-  max-width: 480px;
+  width: 290px;
+  max-width: 100%;
 }
 
 .noticias-estudante__search-icon {
   position: absolute;
-  left: 12px;
-  color: #94a3b8;
+  left: 14px;
   pointer-events: none;
+  color: var(--color-text-secondary);
 }
 
 .noticias-estudante__search-input {
   width: 100%;
-  padding-left: 36px !important;
-  padding-right: 32px !important;
-  height: 38px;
+  height: 42px;
+  padding: 8px 36px 8px 38px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family);
+  font-size: 0.8125rem;
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+}
+
+.noticias-estudante__search-input::placeholder {
+  color: var(--color-text-secondary);
+}
+
+.noticias-estudante__search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-input-focus);
 }
 
 .noticias-estudante__search-clear {
   position: absolute;
   right: 10px;
-  background: none;
+  background: transparent;
   border: none;
-  font-size: 1.25rem;
-  color: #94a3b8;
-  cursor: pointer;
-  padding: 0 4px;
+  color: var(--color-text-secondary);
+  font-size: 1.125rem;
   line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .noticias-estudante__search-clear:hover {
-  color: #0f172a;
+  color: var(--color-text);
+  background-color: var(--color-surface-soft);
 }
 
-.noticias-estudante__count {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: #64748b;
-  white-space: nowrap;
+/* ==========================================================================
+   3. Card Principal (padrão Notificações / PaginaInicial)
+   ========================================================================== */
+.noticias-estudante__card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow:
+    inset 0 0 0 1px var(--color-border),
+    var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-/* Conteúdo Principal */
-.noticias-estudante__content {
-  background-color: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #e2e8f0);
-  border-radius: 16px;
-  padding: 20px 24px;
-  min-height: 240px;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
+.noticias-estudante__section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
+.noticias-estudante__section-header .section-heading__title {
+  font-family: var(--font-family);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 2px 0;
+  letter-spacing: -0.02em;
+}
+
+.noticias-estudante__section-header .section-heading__subtitle {
+  font-family: var(--font-family);
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Lista de Notícias */
 .noticias-estudante__list {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  max-width: 100%;
   width: 100%;
 }
 
-/* Estados de Carregamento e Vazio */
-.noticias-estudante__loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  color: var(--color-text-secondary, #64748b);
-  font-size: 0.9375rem;
-}
-
-.noticias-estudante__error {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  min-height: 200px;
-  color: var(--color-danger, #ef4444);
-}
-
+/* Estado Vazio */
 .noticias-estudante__empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 48px 16px;
   text-align: center;
-  gap: 8px;
+  padding: 48px 24px;
+  background-color: var(--color-surface-warm);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
 }
 
-.noticias-estudante__empty-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background-color: #f1f5f9;
-  color: #94a3b8;
-  margin-bottom: 8px;
-}
-
-.noticias-estudante__empty-title {
-  margin: 0;
-  font-size: 1.0625rem;
+.noticias-estudante__empty h3 {
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--color-text, #0f172a);
+  color: var(--color-text);
+  margin: 0 0 4px 0;
 }
 
-.noticias-estudante__empty-desc {
-  margin: 0 0 12px 0;
+.noticias-estudante__empty p {
   font-size: 0.875rem;
-  color: var(--color-text-secondary, #64748b);
-  max-width: 420px;
-  line-height: 1.45;
+  color: var(--color-text-secondary);
+  margin: 0;
 }
 
-@media (max-width: 640px) {
-  .noticias-estudante__header {
-    flex-direction: column;
-    align-items: flex-start;
+.noticias-estudante__reset-btn {
+  margin-top: 16px;
+}
+
+/* Responsividade */
+@media (max-width: 768px) {
+  .noticias-estudante__header-card {
+    padding: 20px;
   }
 
-  .noticias-estudante__toolbar {
-    flex-direction: column;
-    align-items: stretch;
+  .noticias-estudante__title {
+    font-size: 1.5rem;
   }
 
-  .noticias-estudante__search-wrapper {
-    max-width: 100%;
+  .noticias-estudante__search-box {
+    width: 100%;
+  }
+
+  .noticias-estudante__card {
+    padding: 20px;
   }
 }

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import logo from '../../assets/logo.svg'
 import {
   BellIcon,
+  BookOpenIcon,
   ChevronDownIcon,
   HelpCircleIcon,
   UserIcon,
@@ -12,6 +13,13 @@ import {
 } from '../icons'
 import { PATHS } from '../../routes/paths'
 import { useAuth } from '../../hooks/useAuth'
+import { useNotificacoes } from '../../hooks/useNotificacoes'
+import { lerUsuarioId } from '../../services/authService'
+import { obterToken } from '../../services/apiClient'
+import {
+  obterUsuarioAtual,
+  obterFotoPerfilUrl,
+} from '../../services/usuarioService'
 import './Header.css'
 /**
  * Cabeçalho principal da aplicação para as páginas internas autenticadas.
@@ -20,14 +28,89 @@ import './Header.css'
  */
 function Header() {
   const { aluno, eAdmin, logout } = useAuth()
+  const { temNaoLidas } = useNotificacoes()
   const navigate = useNavigate()
   const location = useLocation()
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState(null)
   const dropdownRef = useRef(null)
+  const avatarUrlRef = useRef(null)
 
   const student = aluno || { name: 'Usuário', matricula: '' }
+  const abaAtual =
+    new URLSearchParams(location.search).get('aba') || 'visao-geral'
+  const isPainelAtivo =
+    location.pathname === PATHS.inicio && abaAtual === 'visao-geral'
+  const isAlunosAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'alunos') ||
+    location.pathname === PATHS.gerenciamentoAlunos
+  const isTurmasAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'turmas') ||
+    location.pathname === PATHS.gerenciamentoTurmas
   const isGerenciamentoAtivo =
+    (location.pathname === PATHS.inicio && abaAtual === 'noticias') ||
     location.pathname === PATHS.gerenciamentoNoticias
+
+  useEffect(() => {
+    let ativo = true
+
+    function atualizarAvatar(novaUrl) {
+      if (avatarUrlRef.current && avatarUrlRef.current !== novaUrl) {
+        URL.revokeObjectURL(avatarUrlRef.current)
+      }
+      avatarUrlRef.current = novaUrl
+      setAvatarUrl(novaUrl)
+    }
+
+    async function carregarFoto() {
+      const token = obterToken()
+      const usuarioId = lerUsuarioId(token)
+      if (!usuarioId) {
+        atualizarAvatar(null)
+        return
+      }
+      try {
+        const usuario = await obterUsuarioAtual()
+        if (!ativo) return
+        if (usuario?.tem_foto) {
+          const url = await obterFotoPerfilUrl(usuarioId)
+          if (!ativo) {
+            if (url) URL.revokeObjectURL(url)
+            return
+          }
+          atualizarAvatar(url)
+        } else {
+          atualizarAvatar(null)
+        }
+      } catch {
+        // Fallback silencioso para UserIcon
+      }
+    }
+
+    carregarFoto()
+
+    function handleFotoAtualizada(event) {
+      const temFoto = event?.detail?.temFoto
+      if (temFoto === false) {
+        atualizarAvatar(null)
+        return
+      }
+      carregarFoto()
+    }
+
+    window.addEventListener('episteme:foto-perfil-atualizada', handleFotoAtualizada)
+    return () => {
+      ativo = false
+      window.removeEventListener(
+        'episteme:foto-perfil-atualizada',
+        handleFotoAtualizada
+      )
+      if (avatarUrlRef.current) {
+        URL.revokeObjectURL(avatarUrlRef.current)
+        avatarUrlRef.current = null
+      }
+    }
+  }, [aluno])
 
   function handleLogout() {
     setDropdownOpen(false)
@@ -87,29 +170,68 @@ function Header() {
         <div className="header__actions">
           {/* Navegação administrativa discreta exclusiva para a Coordenação */}
           {eAdmin && (
-            <Link
-              to={PATHS.gerenciamentoNoticias}
-              className={`header__admin-link ${
-                isGerenciamentoAtivo ? 'header__admin-link--active' : ''
-              }`}
-              title="Gerenciamento de Notícias da Coordenação"
-              aria-current={isGerenciamentoAtivo ? 'page' : undefined}
-            >
-              <MegaphoneIcon size={16} aria-hidden="true" />
-              <span>Gerenciar Notícias</span>
-            </Link>
+            <>
+              <Link
+                to={PATHS.inicio}
+                className={`header__admin-link ${
+                  isPainelAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Painel da Coordenação"
+                aria-current={isPainelAtivo ? 'page' : undefined}
+              >
+                <span>Painel</span>
+              </Link>
+
+              <Link
+                to={`${PATHS.inicio}?aba=alunos`}
+                className={`header__admin-link ${
+                  isAlunosAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Alunos da Coordenação"
+                aria-current={isAlunosAtivo ? 'page' : undefined}
+              >
+                <UserOutlineIcon size={16} aria-hidden="true" />
+                <span>Alunos</span>
+              </Link>
+
+              <Link
+                to={`${PATHS.inicio}?aba=turmas`}
+                className={`header__admin-link ${
+                  isTurmasAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Turmas"
+                aria-current={isTurmasAtivo ? 'page' : undefined}
+              >
+                <BookOpenIcon size={16} aria-hidden="true" />
+                <span>Turmas</span>
+              </Link>
+
+              <Link
+                to={`${PATHS.inicio}?aba=noticias`}
+                className={`header__admin-link ${
+                  isGerenciamentoAtivo ? 'header__admin-link--active' : ''
+                }`}
+                title="Gerenciamento de Notícias da Coordenação"
+                aria-current={isGerenciamentoAtivo ? 'page' : undefined}
+              >
+                <MegaphoneIcon size={16} aria-hidden="true" />
+                <span>Notícias</span>
+              </Link>
+            </>
           )}
 
-          <button
-            className="header__icon-btn"
-            title="Notificações"
-            aria-label="Notificações"
-            type="button"
-            onClick={() => navigate(PATHS.notificacoes)}
-          >
-            <BellIcon size={20} />
-            <span className="header__badge-dot" />
-          </button>
+          {!eAdmin && (
+            <button
+              className="header__icon-btn"
+              title="Notificações"
+              aria-label="Notificações"
+              type="button"
+              onClick={() => navigate(PATHS.notificacoes)}
+            >
+              <BellIcon size={20} />
+              {temNaoLidas && <span className="header__badge-dot" />}
+            </button>
+          )}
 
           <Link
             to={PATHS.ajuda}
@@ -127,7 +249,15 @@ function Header() {
             aria-label="Menu do usuário"
           >
             <div className="header__avatar" aria-hidden="true">
-              <UserIcon size={18} />
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  className="header__avatar-img"
+                />
+              ) : (
+                <UserIcon size={18} />
+              )}
             </div>
 
             <div className="header__user-info">
@@ -164,7 +294,10 @@ function Header() {
                     navigate(PATHS.meuPerfil)
                   }}
                 >
-                  <UserOutlineIcon size={17} className="header__dropdown-item-icon" />
+                  <UserOutlineIcon
+                    size={17}
+                    className="header__dropdown-item-icon"
+                  />
                   <span>Meu perfil</span>
                 </button>
 
@@ -176,7 +309,10 @@ function Header() {
                   type="button"
                   onClick={handleLogout}
                 >
-                  <LogoutIcon size={17} className="header__dropdown-item-icon" />
+                  <LogoutIcon
+                    size={17}
+                    className="header__dropdown-item-icon"
+                  />
                   <span>Sair</span>
                 </button>
               </div>

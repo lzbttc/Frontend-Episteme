@@ -8,6 +8,7 @@ export default function CardResumoSolicitacao({
   turmas = [],
   cargaHorariaTotal = 0,
   etapa = 1, // 1 = Seleção, 2 = Revisão
+  modoEdicao = false,
   onAvancar,
   onConfirmar,
   enviando = false,
@@ -80,13 +81,15 @@ export default function CardResumoSolicitacao({
               disabled={quantidade === 0 || !periodoAberto}
               onClick={onAvancar}
             >
-              <span>Revisar solicitação</span>
+              <span>{modoEdicao ? 'Revisar e reenviar' : 'Revisar solicitação'}</span>
             </Button>
 
             <p className="resumo-solicitacao__help-text">
-              {periodoAberto
-                ? 'Selecione pelo menos uma turma para avançar. Suas escolhas serão conferidas na próxima etapa.'
-                : 'O período de matrícula para este semestre não está aberto para solicitações.'}
+              {modoEdicao
+                ? 'Ajuste suas turmas e avance para conferir as alterações antes de reenviar.'
+                : periodoAberto
+                  ? 'Selecione pelo menos uma turma para avançar. Suas escolhas serão conferidas na próxima etapa.'
+                  : 'O período de matrícula para este semestre não está aberto para solicitações.'}
             </p>
           </>
         )}
@@ -97,10 +100,13 @@ export default function CardResumoSolicitacao({
         <div className="resumo-solicitacao__info-card">
           <InfoCircleIcon size={18} className="resumo-solicitacao__info-icon" />
           <div className="resumo-solicitacao__info-content">
-            <h3 className="resumo-solicitacao__info-title">A seleção ainda não é uma matrícula</h3>
+            <h3 className="resumo-solicitacao__info-title">
+              {modoEdicao ? 'Alteração em andamento' : 'A seleção ainda não é uma matrícula'}
+            </h3>
             <p className="resumo-solicitacao__info-desc">
-              O envio será analisado pela instituição. A inclusão nas turmas depende da validação
-              acadêmica e da disponibilidade de vagas.
+              {modoEdicao
+                ? 'Ao concluir a edição, as novas disciplinas substituirão a seleção anterior da sua solicitação.'
+                : 'O envio será analisado pela instituição. A inclusão nas turmas depende da validação acadêmica e da disponibilidade de vagas.'}
             </p>
           </div>
         </div>
@@ -109,9 +115,13 @@ export default function CardResumoSolicitacao({
       {/* Conteúdo específico da Etapa 2: Antes de enviar */}
       {etapa === 2 && (
         <div className="resumo-solicitacao__review-card">
-          <h3 className="resumo-solicitacao__review-title">Antes de enviar</h3>
+          <h3 className="resumo-solicitacao__review-title">
+            {modoEdicao ? 'Antes de reenviar' : 'Antes de enviar'}
+          </h3>
           <p className="resumo-solicitacao__review-desc">
-            Ao confirmar, sua solicitação será registrada com protocolo, data e horário automáticos.
+            {modoEdicao
+              ? 'Ao confirmar, sua solicitação de matrícula será atualizada com as novas turmas selecionadas.'
+              : 'Ao confirmar, sua solicitação será registrada com protocolo, data e horário automáticos.'}
           </p>
 
           <div className="resumo-solicitacao__alert-box">
@@ -120,7 +130,7 @@ export default function CardResumoSolicitacao({
               <strong>Sujeita à análise</strong>
               <p>
                 O envio não efetiva a matrícula nem garante vagas nas turmas escolhidas. A situação
-                inicial será Pendente.
+                permanecerá Pendente para análise acadêmica.
               </p>
             </div>
           </div>
@@ -138,7 +148,9 @@ export default function CardResumoSolicitacao({
             disabled={quantidade === 0 || !periodoAberto || enviando}
             onClick={onConfirmar}
           >
-            {enviando ? 'Enviando solicitação...' : <span>Confirmar e enviar solicitação</span>}
+            {enviando
+              ? (modoEdicao ? 'Reenviando solicitação...' : 'Enviando solicitação...')
+              : (modoEdicao ? <span>Confirmar e reenviar solicitação</span> : <span>Confirmar e enviar solicitação</span>)}
           </Button>
         </div>
       )}

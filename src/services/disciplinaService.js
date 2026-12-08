@@ -62,6 +62,7 @@ function mapearDisciplina(item) {
     progress: turma.progresso ?? 0,
     frequencia: formatarFrequencia(turma.frequencia),
     finalGrade: formatarNota(turma.nota_final),
+    cargaHoraria: Number(item.carga_horaria) || 0,
     status: 'em-andamento',
     route: 'turma-virtual',
   }
@@ -85,6 +86,7 @@ function mapearHistorico(item) {
     progress: 100,
     frequencia: formatarFrequencia(item.frequencia_final),
     finalGrade: formatarNota(item.nota_final),
+    situacao: item.situacao || '',
     status: 'concluida',
     route: 'turma-virtual',
   }
@@ -116,18 +118,26 @@ async function listarConcluidas() {
   return resposta.disciplinas.map(mapearHistorico)
 }
 
+function filtrarEmAndamento(emAndamento, concluidas) {
+  const idsConcluidas = new Set(concluidas.map((d) => d.id))
+  return emAndamento.filter((d) => !idsConcluidas.has(d.id))
+}
+
 export async function listarDisciplinas(status = 'todas') {
-  if (status === 'em-andamento') {
-    return listarEmAndamento()
-  }
   if (status === 'concluida') {
     return listarConcluidas()
   }
 
-  const [emAndamento, concluidas] = await Promise.all([
+  const [emAndamentoBruto, concluidas] = await Promise.all([
     listarEmAndamento(),
     listarConcluidas(),
   ])
+  const emAndamento = filtrarEmAndamento(emAndamentoBruto, concluidas)
+
+  if (status === 'em-andamento') {
+    return emAndamento
+  }
+
   return [...emAndamento, ...concluidas]
 }
 
@@ -162,4 +172,15 @@ export async function listarAvisosRecentes() {
 
 export async function listarAcoesRapidas() {
   return ACESSO_RAPIDO_DISCIPLINAS
+}
+
+export async function obterMapaCargaHorariaPorTurma() {
+  const brutas = await listarEmAndamento()
+  const mapa = {}
+  for (const disc of brutas) {
+    if (disc?.id) {
+      mapa[disc.id] = Number(disc.cargaHoraria) || 0
+    }
+  }
+  return mapa
 }

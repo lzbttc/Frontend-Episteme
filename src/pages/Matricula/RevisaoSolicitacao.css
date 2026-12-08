@@ -93,16 +93,41 @@
   gap: 0.5rem;
 }
 
-.matricula-revisao-periodo-tag {
+.matricula-revisao-tags-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.matricula-revisao-edit-tag {
+  flex-shrink: 0;
+  height: 20px;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  padding: 0.35rem 0.75rem;
+  padding: 0 10px;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  color: var(--color-text, #090d16);
   border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.matricula-revisao-periodo-tag {
+  flex-shrink: 0;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  background-color: var(--color-primary, #3b82f6);
+  color: var(--color-surface, #ffffff);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .matricula-revisao-turmas-list {

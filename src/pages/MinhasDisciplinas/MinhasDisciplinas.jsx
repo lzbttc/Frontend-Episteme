@@ -5,12 +5,10 @@ import {
   CheckCircleIcon,
   ChevronRightSmallIcon,
   SearchIcon,
-  SearchSlashIcon,
   UserFilledIcon,
   ClockSolidIcon,
   ZapOutlineIcon,
   CalendarGridIcon,
-  ReportCardIcon,
   SwapArrowsIcon,
   MegaphoneIcon,
 } from '../../components/icons'
@@ -58,7 +56,6 @@ function MinhasDisciplinas() {
   const [searchTerm, setSearchTerm] = useState('')
   const [toastMessage, setToastMessage] = useState('')
   const [activeNoticeModal, setActiveNoticeModal] = useState(null)
-  const [activeQuickActionModal, setActiveQuickActionModal] = useState(null)
   usePageTitle('Minhas Disciplinas')
 
   const showToast = (message) => {
@@ -94,7 +91,13 @@ function MinhasDisciplinas() {
   }
 
   const handleQuickAction = (action) => {
-    setActiveQuickActionModal(action)
+    if (action?.actionKey === 'grade-horarios') {
+      navigate(PATHS.gradeHorarios)
+      return
+    }
+    if (action?.actionKey === 'ajuste-matricula') {
+      navigate(PATHS.matricula)
+    }
   }
 
   if (loading) {
@@ -256,9 +259,6 @@ function MinhasDisciplinas() {
         >
           {filteredDisciplines.length === 0 ? (
             <div className="minhas-disciplinas__empty-state">
-              <div className="minhas-disciplinas__empty-icon">
-                <SearchSlashIcon size={48} />
-              </div>
               <h3 className="minhas-disciplinas__empty-title">
                 Nenhuma disciplina encontrada
               </h3>
@@ -284,7 +284,7 @@ function MinhasDisciplinas() {
 
                 return (
                   <article
-                    key={disc.id}
+                    key={`${disc.status}-${disc.id}`}
                     className={`minhas-disciplinas__card ${
                       isCompleted ? 'minhas-disciplinas__card--completed' : ''
                     }`}
@@ -329,12 +329,16 @@ function MinhasDisciplinas() {
                         <UserFilledIcon className="minhas-disciplinas__info-icon" />
                         <span className="minhas-disciplinas__info-text">
                           {disc.professor}
-                          {disc.department ? ` • ${disc.department}` : ''}
-                          {isCompleted && disc.finalGrade
-                            ? ` • Média: ${disc.finalGrade}`
+                          {disc.department
+                            ? `\u00A0\u00A0\u00A0${disc.department}`
                             : ''}
-                          {!isCompleted && disc.frequencia
-                            ? ` • Freq: ${disc.frequencia}`
+                          {isCompleted && disc.finalGrade
+                            ? `\u00A0\u00A0\u00A0Média: ${disc.finalGrade}`
+                            : ''}
+                          {!isCompleted &&
+                          disc.frequencia &&
+                          disc.frequencia !== '—'
+                            ? `\u00A0\u00A0\u00A0Frequência: ${disc.frequencia}`
                             : ''}
                         </span>
                       </div>
@@ -392,65 +396,31 @@ function MinhasDisciplinas() {
             </div>
 
             <div className="minhas-disciplinas__quick-action-tiles">
-              {/* Tile 1: Grade de Horários */}
-              <button
-                type="button"
-                className="minhas-disciplinas__tile-btn"
-                onClick={() => handleQuickAction(quickActions[0])}
-                title="Abrir Grade de Horários"
-              >
-                <div className="minhas-disciplinas__tile-icon-wrapper">
-                  <CalendarGridIcon />
-                </div>
-                <div className="minhas-disciplinas__tile-texts">
-                  <span className="minhas-disciplinas__tile-title">
-                    {quickActions[0].title}
-                  </span>
-                  <span className="minhas-disciplinas__tile-sub">
-                    {quickActions[0].subtitle}
-                  </span>
-                </div>
-              </button>
-
-              {/* Tile 2: Boletim Escolar Oficial */}
-              <button
-                type="button"
-                className="minhas-disciplinas__tile-btn"
-                onClick={() => handleQuickAction(quickActions[1])}
-                title="Emitir Boletim Escolar Oficial"
-              >
-                <div className="minhas-disciplinas__tile-icon-wrapper">
-                  <ReportCardIcon />
-                </div>
-                <div className="minhas-disciplinas__tile-texts">
-                  <span className="minhas-disciplinas__tile-title">
-                    {quickActions[1].title}
-                  </span>
-                  <span className="minhas-disciplinas__tile-sub">
-                    {quickActions[1].subtitle}
-                  </span>
-                </div>
-              </button>
-
-              {/* Tile 3: Ajuste de Matrícula */}
-              <button
-                type="button"
-                className="minhas-disciplinas__tile-btn"
-                onClick={() => handleQuickAction(quickActions[2])}
-                title="Acessar Ajuste de Matrícula"
-              >
-                <div className="minhas-disciplinas__tile-icon-wrapper">
-                  <SwapArrowsIcon />
-                </div>
-                <div className="minhas-disciplinas__tile-texts">
-                  <span className="minhas-disciplinas__tile-title">
-                    {quickActions[2].title}
-                  </span>
-                  <span className="minhas-disciplinas__tile-sub">
-                    {quickActions[2].subtitle}
-                  </span>
-                </div>
-              </button>
+              {quickActions.map((action) => (
+                <button
+                  key={action.id || action.actionKey}
+                  type="button"
+                  className="minhas-disciplinas__tile-btn"
+                  onClick={() => handleQuickAction(action)}
+                  title={action.title}
+                >
+                  <div className="minhas-disciplinas__tile-icon-wrapper">
+                    {action.actionKey === 'grade-horarios' ? (
+                      <CalendarGridIcon />
+                    ) : (
+                      <SwapArrowsIcon />
+                    )}
+                  </div>
+                  <div className="minhas-disciplinas__tile-texts">
+                    <span className="minhas-disciplinas__tile-title">
+                      {action.title}
+                    </span>
+                    <span className="minhas-disciplinas__tile-sub">
+                      {action.subtitle}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -543,67 +513,6 @@ function MinhasDisciplinas() {
                 }}
               >
                 Marcar como lido
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal for Quick Action */}
-      {activeQuickActionModal && (
-        <div
-          className="minhas-disciplinas__modal-overlay"
-          onClick={() => setActiveQuickActionModal(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="minhas-disciplinas__modal-content"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="minhas-disciplinas__modal-header">
-              <div>
-                <span className="minhas-disciplinas__modal-badge">
-                  Acesso Rápido Acadêmico
-                </span>
-                <h3 className="minhas-disciplinas__modal-title">
-                  {activeQuickActionModal.title}
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="minhas-disciplinas__modal-close"
-                onClick={() => setActiveQuickActionModal(null)}
-                aria-label="Fechar"
-              >
-                ×
-              </button>
-            </div>
-            <div className="minhas-disciplinas__modal-body">
-              <p>{activeQuickActionModal.subtitle}</p>
-              <div className="minhas-disciplinas__modal-quick-info">
-                <strong>Status:</strong> Disponível para solicitação no semestre
-                letivo 2026.2.
-              </div>
-            </div>
-            <div className="minhas-disciplinas__modal-footer">
-              <button
-                type="button"
-                className="minhas-disciplinas__modal-btn-secondary"
-                onClick={() => setActiveQuickActionModal(null)}
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className="minhas-disciplinas__modal-btn-primary"
-                onClick={() => {
-                  const title = activeQuickActionModal.title
-                  setActiveQuickActionModal(null)
-                  showToast(`${title} processado com sucesso!`)
-                }}
-              >
-                Confirmar Ação
               </button>
             </div>
           </div>

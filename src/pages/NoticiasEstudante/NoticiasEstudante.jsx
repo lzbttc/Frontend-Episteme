@@ -1,15 +1,17 @@
 import { useState, useMemo, useCallback, useEffect } from 'react'
-import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
+import { Link } from 'react-router-dom'
+import SectionHeading from '../../components/SectionHeading/SectionHeading'
 import Button from '../../components/Button/Button'
 import NewsCard from '../../components/NewsCard/NewsCard'
-import Input from '../../components/Input/Input'
 import ModalDetalhesComunicado from '../../components/ModalDetalhesComunicado/ModalDetalhesComunicado'
 import {
   SearchIcon,
   MegaphoneIcon,
+  ChevronRightSmallIcon,
 } from '../../components/icons'
 import { PATHS } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
+import { useAuth } from '../../hooks/useAuth'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import {
   estaAtivoParaEstudante,
@@ -18,10 +20,14 @@ import {
 import { listarTodasNoticiasEstudante } from '../../services/alunoService'
 import './NoticiasEstudante.css'
 
+const SETE_DIAS_MS = 7 * 24 * 60 * 60 * 1000
+
 function NoticiasEstudante() {
   usePageTitle('Notícias Institucionais')
+  const { eAdmin } = useAuth()
 
   const [busca, setBusca] = useState('')
+  const [activeTab, setActiveTab] = useState('todas') // 'todas' | 'recentes'
   const [noticiaSelecionada, setNoticiaSelecionada] = useState(null)
   const [agoraTimestamp, setAgoraTimestamp] = useState(() => Date.now())
 
@@ -60,114 +66,211 @@ function NoticiasEstudante() {
 
   // Filtra em tempo real apenas notícias estritamente ativas (não expiradas e já iniciadas)
   const noticiasVigentes = useMemo(() => {
-    return listaNoticias.filter((item) => estaAtivoParaEstudante(item, agoraTimestamp))
+    return listaNoticias.filter((item) =>
+      estaAtivoParaEstudante(item, agoraTimestamp)
+    )
   }, [listaNoticias, agoraTimestamp])
 
-  const noticiasFiltradas = useMemo(() => {
-    if (!busca.trim()) return noticiasVigentes
-    const termo = normalizarTextoParaBusca(busca)
+  const recentesCount = useMemo(() => {
     return noticiasVigentes.filter((item) => {
+      const dataRef = item.publicado_em || item.inicio_em
+      if (!dataRef) return false
+      const ms = new Date(dataRef).getTime()
+      return !Number.isNaN(ms) && agoraTimestamp - ms <= SETE_DIAS_MS
+    }).length
+  }, [noticiasVigentes, agoraTimestamp])
+
+  const noticiasFiltradas = useMemo(() => {
+    const porAba =
+      activeTab === 'recentes'
+        ? noticiasVigentes.filter((item) => {
+            const dataRef = item.publicado_em || item.inicio_em
+            if (!dataRef) return false
+            const ms = new Date(dataRef).getTime()
+            return !Number.isNaN(ms) && agoraTimestamp - ms <= SETE_DIAS_MS
+          })
+        : noticiasVigentes
+
+    if (!busca.trim()) return porAba
+
+    const termo = normalizarTextoParaBusca(busca)
+    return porAba.filter((item) => {
       const tit = normalizarTextoParaBusca(item.title || '')
       const res = normalizarTextoParaBusca(item.summary || '')
       const cor = normalizarTextoParaBusca(item.corpo || '')
       return tit.includes(termo) || res.includes(termo) || cor.includes(termo)
     })
-  }, [noticiasVigentes, busca])
+  }, [noticiasVigentes, activeTab, busca, agoraTimestamp])
 
   return (
     <div className="noticias-estudante">
-      {/* 1. Breadcrumb de Navegação */}
-      <Breadcrumb
-        items={[
-          { label: 'Início', to: PATHS.inicio },
-          { label: 'Notícias Institucionais' },
-        ]}
-      />
+      {/* 1. Header Card (Breadcrumb + Title + Subtitle + Action — padrão Notificações) */}
+      <header className="noticias-estudante__header-card">
+        <div className="noticias-estudante__header-top">
+          <div className="noticias-estudante__header-content">
+            <nav
+              className="noticias-estudante__breadcrumbs"
+              aria-label="Navegação estrutural"
+            >
+              <Link
+                to={PATHS.inicio}
+                className="noticias-estudante__breadcrumb-link"
+                title="Voltar para a Página Inicial"
+              >
+                Portal Acadêmico
+              </Link>
+              <span
+                className="noticias-estudante__breadcrumb-separator"
+                aria-hidden="true"
+              >
+                <ChevronRightSmallIcon />
+              </span>
+              <span
+                className="noticias-estudante__breadcrumb-current"
+                aria-current="page"
+              >
+                Notícias Institucionais
+              </span>
+            </nav>
 
-      {/* 2. Cabeçalho Principal */}
-      <header className="noticias-estudante__header">
-        <div className="noticias-estudante__title-row">
-          <div className="noticias-estudante__icon-badge" aria-hidden="true">
-            <MegaphoneIcon size={24} />
-          </div>
-          <div>
             <h1 className="noticias-estudante__title">
-              Notícias e Comunicados Institucionais
+              Notícias e Comunicados
             </h1>
             <p className="noticias-estudante__subtitle">
-              Acompanhe as publicações oficiais, informes da coordenação e avisos acadêmicos vigentes.
+              Acompanhe as publicações oficiais, informes da coordenação e
+              avisos acadêmicos vigentes.
             </p>
           </div>
+
+          {eAdmin && (
+            <div className="noticias-estudante__header-actions">
+              <Button
+                variant="outline"
+                size="sm"
+                to={PATHS.gerenciamentoNoticias}
+                className="noticias-estudante__admin-btn"
+              >
+                <MegaphoneIcon size={14} />
+                <span>Gerenciar comunicados</span>
+              </Button>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* 3. Barra de Pesquisa */}
-      <section className="noticias-estudante__toolbar" aria-label="Pesquisa de notícias">
-        <div className="noticias-estudante__search-wrapper">
-          <SearchIcon size={16} className="noticias-estudante__search-icon" aria-hidden="true" />
-          <Input
+      {/* 2. Filter & Switcher Bar (padrão Notificações) */}
+      <div className="noticias-estudante__filter-bar">
+        <div
+          className="noticias-estudante__status-pills"
+          role="tablist"
+          aria-label="Filtro de comunicados"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'todas'}
+            className={`noticias-estudante__pill-btn ${
+              activeTab === 'todas'
+                ? 'noticias-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('todas')}
+          >
+            <span>Todas ({noticiasVigentes.length})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'recentes'}
+            className={`noticias-estudante__pill-btn ${
+              activeTab === 'recentes'
+                ? 'noticias-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('recentes')}
+          >
+            <span>Recentes ({recentesCount})</span>
+          </button>
+        </div>
+
+        <div className="noticias-estudante__search-box">
+          <SearchIcon className="noticias-estudante__search-icon" size={16} />
+          <input
             type="text"
-            role="searchbox"
             className="noticias-estudante__search-input"
-            placeholder="Pesquisar por título, resumo ou conteúdo..."
+            placeholder="Filtrar comunicados por título..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            aria-label="Pesquisar comunicados institucionais"
+            aria-label="Filtrar comunicados por título"
           />
           {busca && (
             <button
               type="button"
               className="noticias-estudante__search-clear"
               onClick={() => setBusca('')}
-              title="Limpar pesquisa"
-              aria-label="Limpar pesquisa"
+              title="Limpar busca"
+              aria-label="Limpar busca"
             >
-              &times;
+              ×
             </button>
           )}
         </div>
+      </div>
 
-        <div className="noticias-estudante__count">
-          {noticiasFiltradas.length}{' '}
-          {noticiasFiltradas.length === 1 ? 'comunicado ativo' : 'comunicados ativos'}
-        </div>
-      </section>
+      {/* 3. Card Principal de Notícias */}
+      <section className="noticias-estudante__card">
+        <SectionHeading
+          title="Mural de notícias"
+          subtitle="Publicações oficiais da coordenação e informes acadêmicos"
+          className="noticias-estudante__section-header"
+        />
 
-      {/* 4. Lista de Comunicados */}
-      <main className="noticias-estudante__content" aria-label="Lista de comunicados oficiais">
         {loading ? (
-          <div className="noticias-estudante__loading">
+          <div className="noticias-estudante__state">
             <p>Carregando comunicados oficiais...</p>
           </div>
         ) : error ? (
-          <div className="noticias-estudante__error" role="alert">
+          <div
+            className="noticias-estudante__state noticias-estudante__state--error"
+            role="alert"
+          >
             <p>Não foi possível carregar os comunicados no momento.</p>
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => setTentativas((prev) => prev + 1)}
+              className="noticias-estudante__retry-btn"
             >
               Tentar novamente
             </Button>
           </div>
         ) : noticiasFiltradas.length === 0 ? (
           <div className="noticias-estudante__empty">
-            <div className="noticias-estudante__empty-icon" aria-hidden="true">
-              <MegaphoneIcon size={32} />
-            </div>
-            <h3 className="noticias-estudante__empty-title">
-              {busca ? 'Nenhum resultado encontrado' : 'Nenhum comunicado disponível'}
-            </h3>
-            <p className="noticias-estudante__empty-desc">
+            <h3>
               {busca
-                ? `Nenhum comunicado ativo corresponde ao termo "${busca}". Tente outros termos.`
+                ? 'Nenhum comunicado encontrado'
+                : 'Nenhum comunicado disponível'}
+            </h3>
+            <p>
+              {busca
+                ? `Nenhum comunicado corresponde ao termo "${busca}". Tente outros termos.`
                 : 'Não há comunicados ou notícias oficiais vigentes no momento.'}
             </p>
-            {busca && (
-              <Button variant="outline" size="sm" onClick={() => setBusca('')}>
-                Limpar pesquisa
-              </Button>
-            )}
+            {(busca || activeTab !== 'todas') &&
+              noticiasVigentes.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setBusca('')
+                    setActiveTab('todas')
+                  }}
+                  className="noticias-estudante__reset-btn"
+                >
+                  Limpar filtros
+                </Button>
+              )}
           </div>
         ) : (
           <div className="noticias-estudante__list">
@@ -180,9 +283,9 @@ function NoticiasEstudante() {
             ))}
           </div>
         )}
-      </main>
+      </section>
 
-      {/* 5. Modal Padronizada de Visualização */}
+      {/* Modal Padronizada de Visualização */}
       <ModalDetalhesComunicado
         comunicado={noticiaSelecionada}
         isOpen={Boolean(noticiaSelecionada)}

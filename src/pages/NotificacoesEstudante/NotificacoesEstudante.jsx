@@ -1,201 +1,330 @@
-import React, { useState, useEffect } from 'react';
-import { listarTodasNoticiasEstudante, getPendencias } from '../../services/alunoService';
-import BellIcon from '../../components/icons/BellIcon';
-import CheckIcon from '../../components/icons/CheckIcon';
-import './NotificacoesEstudante.css';
-
-const FORMATO_TIPO = {
-  leitura: 'Leitura',
-  exercicio: 'Lista de Exercícios',
-  trabalho: 'Trabalho',
-  avaliacao: 'Avaliação',
-};
+import { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { PATHS } from '../../routes/paths'
+import { usePageTitle } from '../../hooks/usePageTitle'
+import { useNotificacoes } from '../../hooks/useNotificacoes'
+import SectionHeading from '../../components/SectionHeading/SectionHeading'
+import Button from '../../components/Button/Button'
+import DateTile from '../../components/DateTile/DateTile'
+import {
+  CheckIcon,
+  ChevronRightSmallIcon,
+  SearchIcon,
+} from '../../components/icons'
+import './NotificacoesEstudante.css'
 
 export default function NotificacoesEstudante() {
-  const [notificacoes, setNotificacoes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  usePageTitle('Notificações')
 
-  const [lidas, setLidas] = useState(() => {
-    const saved = localStorage.getItem('notificacoes_lidas');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const {
+    notificacoes,
+    lidas,
+    loading,
+    error,
+    toggleMarcarComoLida,
+    marcarTodasComoLidas,
+    naoLidasCount,
+    pendenciasCount,
+    comunicadosCount,
+  } = useNotificacoes()
 
-  useEffect(() => {
-    localStorage.setItem('notificacoes_lidas', JSON.stringify(lidas));
-  }, [lidas]);
+  const [activeTab, setActiveTab] = useState('todas') // 'todas' | 'nao-lidas' | 'pendencias' | 'comunicados'
+  const [searchTerm, setSearchTerm] = useState('')
 
-  useEffect(() => {
-    async function carregarNotificacoes() {
-      try {
-        setLoading(true);
-        const [pendenciasRes, comunicadosRes] = await Promise.allSettled([
-          getPendencias(),
-		  listarTodasNoticiasEstudante(),
-        ]);
+  const filteredNotificacoes = useMemo(() => {
+    const byTab =
+      activeTab === 'nao-lidas'
+        ? notificacoes.filter((n) => !lidas.includes(n.id))
+        : activeTab === 'pendencias'
+          ? notificacoes.filter((n) => n.isDisciplina)
+          : activeTab === 'comunicados'
+            ? notificacoes.filter((n) => !n.isDisciplina)
+            : notificacoes
 
-        const pendencias =
-          pendenciasRes.status === 'fulfilled'
-            ? (pendenciasRes.value.pendencias || []).map((item) => {
-                const tipoLabel = FORMATO_TIPO[item.tipo] || item.tipo || 'Atividade';
-                const situacaoLabel =
-                  item.situacao === 'vencida' ? 'Vencida' : 'Pendente';
+    if (!searchTerm.trim()) return byTab
 
-                return {
-                  id: `pendencia-${item.id}`,
-                  titulo: item.titulo,
-                  mensagem: `Atividade do tipo ${tipoLabel} — Situação: ${situacaoLabel}.`,
-                  origem: item.disciplina || 'Disciplina',
-                  isDisciplina: true,
-                  situacao: item.situacao,
-                  data: item.prazo,
-                };
-              })
-            : [];
-
-        const listaComunicadosRaw =
-          comunicadosRes.status === 'fulfilled'
-            ? comunicadosRes.value?.comunicados || comunicadosRes.value || []
-            : [];
-
-        const comunicados = Array.isArray(listaComunicadosRaw)
-          ? listaComunicadosRaw.map((com) => ({
-              id: `comunicado-${com.id}`,
-              titulo: com.title,
-              mensagem: com.summary || '',
-              origem: 'Institucional',
-              isDisciplina: false,
-              situacao: null,
-              data: com.publicado_em,
-            }))
-          : [];
-
-        const todas = [...pendencias, ...comunicados].sort(
-          (a, b) => new Date(b.data) - new Date(a.data)
-        );
-
-        setNotificacoes(todas);
-      } catch (err) {
-        setError('Não foi possível carregar as notificações e pendências.');
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    carregarNotificacoes();
-  }, []);
-
-  const toggleMarcarComoLida = (id) => {
-    setLidas((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
-  const marcarTodasComoLidas = () => {
-    setLidas(notificacoes.map((n) => n.id));
-  };
-
-  const formatarData = (dataStr) => {
-    if (!dataStr) return '';
-    const data = new Date(dataStr);
-    const temHora = dataStr.includes('T');
-    return temHora
-      ? data.toLocaleString('pt-BR', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })
-      : data.toLocaleDateString('pt-BR');
-  };
-
-  const naoLidasCount = notificacoes.filter((n) => !lidas.includes(n.id)).length;
+    const query = searchTerm.toLowerCase().trim()
+    return byTab.filter(
+      (item) =>
+        item.titulo.toLowerCase().includes(query) ||
+        item.mensagem.toLowerCase().includes(query) ||
+        item.origem.toLowerCase().includes(query)
+    )
+  }, [activeTab, searchTerm, notificacoes, lidas])
 
   if (loading) {
-    return <div className="loading-container">Carregando notificações...</div>;
+    return (
+      <div className="notificacoes-estudante">
+        <div className="notificacoes-estudante__state">
+          <p>Carregando notificações...</p>
+        </div>
+      </div>
+    )
   }
 
   if (error) {
-    return <div className="error-container">{error}</div>;
+    return (
+      <div className="notificacoes-estudante">
+        <div className="notificacoes-estudante__state notificacoes-estudante__state--error">
+          <p>{error}</p>
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="notificacoes-estudante-container">
-      <div className="page-header">
-        <div className="header-title-wrapper">
-          <BellIcon className="header-icon" />
-          <div>
-            <h1>Notificações e Pendências</h1>
-            <p>Acompanhe suas atividades pendentes e comunicados institucionais</p>
+    <div className="notificacoes-estudante">
+      {/* 1. Header Card (Breadcrumb + Title + Subtitle + Actions — padrão MinhasDisciplinas) */}
+      <header className="notificacoes-estudante__header-card">
+        <div className="notificacoes-estudante__header-top">
+          <div className="notificacoes-estudante__header-content">
+            <nav
+              className="notificacoes-estudante__breadcrumbs"
+              aria-label="Navegação estrutural"
+            >
+              <Link
+                to={PATHS.inicio}
+                className="notificacoes-estudante__breadcrumb-link"
+                title="Voltar para a Página Inicial"
+              >
+                Portal Acadêmico
+              </Link>
+              <span
+                className="notificacoes-estudante__breadcrumb-separator"
+                aria-hidden="true"
+              >
+                <ChevronRightSmallIcon />
+              </span>
+              <span
+                className="notificacoes-estudante__breadcrumb-current"
+                aria-current="page"
+              >
+                Notificações
+              </span>
+            </nav>
+
+            <h1 className="notificacoes-estudante__title">
+              Notificações e Alertas
+            </h1>
+            <p className="notificacoes-estudante__subtitle">
+              Alertas de atividades vencidas ou próximas do prazo e comunicados
+              recentes não lidos.
+            </p>
+          </div>
+
+          <div className="notificacoes-estudante__header-actions">
+            {naoLidasCount > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={marcarTodasComoLidas}
+                className="notificacoes-estudante__mark-all-btn"
+              >
+                <CheckIcon size={14} />
+                <span>Marcar todas como lidas</span>
+              </Button>
+            )}
           </div>
         </div>
-        <div className="header-actions">
-          <span className="badge-nao-lidas">
-            {naoLidasCount} não {naoLidasCount === 1 ? 'lida' : 'lidas'}
-          </span>
-          {naoLidasCount > 0 && (
-            <button className="btn-secondary" onClick={marcarTodasComoLidas}>
-              Marcar todas como lidas
+      </header>
+
+      {/* 2. Filter & Switcher Bar (padrão MinhasDisciplinas) */}
+      <div className="notificacoes-estudante__filter-bar">
+        <div
+          className="notificacoes-estudante__status-pills"
+          role="tablist"
+          aria-label="Filtro de notificações"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'todas'}
+            className={`notificacoes-estudante__pill-btn ${
+              activeTab === 'todas'
+                ? 'notificacoes-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('todas')}
+          >
+            <span>Todas ({notificacoes.length})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'nao-lidas'}
+            className={`notificacoes-estudante__pill-btn ${
+              activeTab === 'nao-lidas'
+                ? 'notificacoes-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('nao-lidas')}
+          >
+            <span>Não lidas ({naoLidasCount})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'pendencias'}
+            className={`notificacoes-estudante__pill-btn ${
+              activeTab === 'pendencias'
+                ? 'notificacoes-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('pendencias')}
+          >
+            <span>Prazos ({pendenciasCount})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'comunicados'}
+            className={`notificacoes-estudante__pill-btn ${
+              activeTab === 'comunicados'
+                ? 'notificacoes-estudante__pill-btn--active'
+                : ''
+            }`}
+            onClick={() => setActiveTab('comunicados')}
+          >
+            <span>Comunicados ({comunicadosCount})</span>
+          </button>
+        </div>
+
+        <div className="notificacoes-estudante__search-box">
+          <SearchIcon className="notificacoes-estudante__search-icon" />
+          <input
+            type="text"
+            className="notificacoes-estudante__search-input"
+            placeholder="Filtrar por título ou disciplina..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            aria-label="Filtrar por título ou disciplina"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              className="notificacoes-estudante__search-clear"
+              onClick={() => setSearchTerm('')}
+              title="Limpar busca"
+              aria-label="Limpar busca"
+            >
+              ×
             </button>
           )}
         </div>
       </div>
 
-      {notificacoes.length === 0 ? (
-        <div className="empty-state">
-          <BellIcon className="empty-icon" />
-          <h3>Nenhuma notificação encontrada</h3>
-          <p>Você não possui pendências ou comunicados no momento.</p>
-        </div>
-      ) : (
-        <div className="notificacoes-list">
-          {notificacoes.map((item) => {
-            const isLida = lidas.includes(item.id);
+      {/* 3. Card Principal de Notificações */}
+      <section className="notificacoes-estudante__card">
+        <SectionHeading
+          title="Central de alertas"
+          subtitle="Prazos próximos ou vencidos e avisos institucionais"
+          className="notificacoes-estudante__section-header"
+        />
 
-            return (
-              <div
-                key={item.id}
-                className={`notice-card ${isLida ? 'lida' : 'nao-lida'}`}
-              >
-                <div className="notice-header">
-                  <div className="notice-badges">
-                    <span
-                      className={`badge-origem ${
-                        item.isDisciplina ? 'disciplina' : 'institucional'
-                      }`}
-                    >
-                      {item.origem}
-                    </span>
-                    {item.situacao && (
-                      <span className={`badge-situacao ${item.situacao}`}>
-                        {item.situacao === 'vencida' ? 'Vencida' : 'Pendente'}
+        {filteredNotificacoes.length === 0 ? (
+          <div className="notificacoes-estudante__empty">
+            <h3>
+              {notificacoes.length === 0
+                ? 'Nenhuma notificação encontrada'
+                : 'Nenhum resultado encontrado'}
+            </h3>
+            <p>
+              {notificacoes.length === 0
+                ? 'Você não possui pendências ou comunicados no momento.'
+                : 'Tente ajustar o filtro ou limpar o termo de pesquisa.'}
+            </p>
+            {(searchTerm || activeTab !== 'todas') &&
+              notificacoes.length > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearchTerm('')
+                    setActiveTab('todas')
+                  }}
+                  className="notificacoes-estudante__reset-btn"
+                >
+                  Limpar filtros
+                </Button>
+              )}
+          </div>
+        ) : (
+          <div className="notificacoes-estudante__list">
+            {filteredNotificacoes.map((item) => {
+              const isLida = lidas.includes(item.id)
+
+              return (
+                <article
+                  key={item.id}
+                  className={`notificacoes-estudante__item ${
+                    isLida
+                      ? 'notificacoes-estudante__item--read'
+                      : 'notificacoes-estudante__item--unread'
+                  }`}
+                >
+                  <DateTile
+                    day={item.dateDay}
+                    month={item.dateMonth}
+                    variant="soft"
+                    size="md"
+                    className="notificacoes-estudante__item-tile"
+                  />
+
+                  <div className="notificacoes-estudante__item-content">
+                    <div className="notificacoes-estudante__item-meta">
+                      <span
+                        className={`notificacoes-estudante__tag ${
+                          item.isDisciplina
+                            ? 'notificacoes-estudante__tag--disciplina'
+                            : 'notificacoes-estudante__tag--institucional'
+                        }`}
+                      >
+                        {item.origem}
                       </span>
+                      {item.situacao && (
+                        <span
+                          className={`notificacoes-estudante__tag notificacoes-estudante__tag--${item.situacao}`}
+                        >
+                          {item.situacaoLabel ||
+                            (item.situacao === 'vencida'
+                              ? 'Vencida'
+                              : 'Prazo próximo')}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="notificacoes-estudante__item-title">
+                      {item.titulo}
+                    </h3>
+                    {item.mensagem && (
+                      <p className="notificacoes-estudante__item-message">
+                        {item.mensagem}
+                      </p>
                     )}
                   </div>
-                  <span className="notice-date">
-                    {item.isDisciplina ? `Prazo: ${formatarData(item.data)}` : formatarData(item.data)}
-                  </span>
-                </div>
 
-                <div className="notice-content">
-                  <h3>{item.titulo}</h3>
-                  <p>{item.mensagem}</p>
-                </div>
-
-                <div className="notice-footer">
-                  <button
-                    className={`btn-toggle-read ${isLida ? 'read' : 'unread'}`}
-                    onClick={() => toggleMarcarComoLida(item.id)}
-                  >
-                    <CheckIcon /> {isLida ? 'Marcar como não lida' : 'Marcar como lida'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  <div className="notificacoes-estudante__item-action">
+                    <Button
+                      variant={isLida ? 'ghost' : 'outline'}
+                      size="sm"
+                      onClick={() => toggleMarcarComoLida(item.id)}
+                      className="notificacoes-estudante__toggle-btn"
+                    >
+                      <CheckIcon size={14} />
+                      <span>
+                        {isLida ? 'Marcar como não lida' : 'Marcar como lida'}
+                      </span>
+                    </Button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+      </section>
     </div>
-  );
+  )
 }

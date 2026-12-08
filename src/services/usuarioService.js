@@ -1,18 +1,65 @@
-import { requisitar } from './apiClient.js'
+import { ErroApi, baixarArquivo, obterToken, requisitar } from './apiClient.js'
 import { lerUsuarioId } from './authService.js'
-import { obterToken } from './apiClient.js'
 
 /**
  * Busca os dados completos do usuário autenticado no serviço identidade.
  *
  * Campos retornados pela API (GET /usuarios/{id}):
- *   id, nome, email, cpf, telefone, matricula, e_admin, data_nascimento, endereco
+ *   id, nome, email, e_admin, tem_foto
  *
  * @returns {Promise<Object>} dados do usuário
  */
 export async function obterUsuarioAtual() {
   const usuarioId = lerUsuarioId(obterToken())
   return requisitar('identidade', `/usuarios/${usuarioId}`)
+}
+
+/**
+ * Envia ou atualiza a foto de perfil opcional do usuário (campo `arquivo`).
+ *
+ * @param {string} usuarioId
+ * @param {File} arquivo
+ * @returns {Promise<Object>} UsuarioPublic com tem_foto: true
+ */
+export async function enviarFotoPerfil(usuarioId, arquivo) {
+  const formData = new FormData()
+  formData.append('arquivo', arquivo)
+  return requisitar('identidade', `/usuarios/${usuarioId}/foto`, {
+    metodo: 'PUT',
+    formData,
+  })
+}
+
+/**
+ * Baixa a foto de perfil do usuário como Blob e retorna um ObjectURL.
+ * Retorna null caso o usuário não possua foto (404).
+ * Lembre-se de revogar o ObjectURL com URL.revokeObjectURL quando não for mais usado.
+ *
+ * @param {string} usuarioId
+ * @returns {Promise<string|null>}
+ */
+export async function obterFotoPerfilUrl(usuarioId) {
+  try {
+    const blob = await baixarArquivo('identidade', `/usuarios/${usuarioId}/foto`)
+    return URL.createObjectURL(blob)
+  } catch (err) {
+    if (err instanceof ErroApi && err.status === 404) {
+      return null
+    }
+    throw err
+  }
+}
+
+/**
+ * Remove a foto de perfil do usuário.
+ *
+ * @param {string} usuarioId
+ * @returns {Promise<Object>} UsuarioPublic com tem_foto: false
+ */
+export async function removerFotoPerfil(usuarioId) {
+  return requisitar('identidade', `/usuarios/${usuarioId}/foto`, {
+    metodo: 'DELETE',
+  })
 }
 
 /**

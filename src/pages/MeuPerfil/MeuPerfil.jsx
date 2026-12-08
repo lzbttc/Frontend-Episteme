@@ -1,8 +1,7 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../../components/Button/Button'
 import Input from '../../components/Input/Input'
-import Badge from '../../components/Badge/Badge'
 import Modal from '../../components/Modal/Modal'
 import Toast from '../../components/Toast/Toast'
 import {
@@ -17,17 +16,22 @@ import { useAuth } from '../../hooks/useAuth'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useToast } from '../../hooks/useToast'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { ErroApi } from '../../services/apiClient'
+import { ErroApi, obterToken } from '../../services/apiClient'
 import {
   obterUsuarioAtual,
   atualizarUsuario,
   obterDadosAluno,
   obterResumoAcademico,
   obterCurso,
+  enviarFotoPerfil,
+  obterFotoPerfilUrl,
+  removerFotoPerfil,
 } from '../../services/usuarioService'
+import {
+  listarDisciplinas,
+  obterMapaCargaHorariaPorTurma,
+} from '../../services/disciplinaService'
 import { lerUsuarioId } from '../../services/authService'
-import { obterToken } from '../../services/apiClient'
-import { MOCK_DADOS_ACADEMICOS } from '../../mocks/perfilData'
 import {
   mascaraCpf,
   mascaraTelefone,
@@ -36,6 +40,9 @@ import {
   validarTelefone,
 } from '../../utils/mascaras'
 import './MeuPerfil.css'
+
+const TIPOS_FOTO_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp']
+const TAMANHO_MAX_FOTO_BYTES = 2 * 1024 * 1024
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -56,12 +63,36 @@ function formatarTelefoneExibicao(valor) {
 
 // ─── Carregamento de dados ──────────────────────────────────────────────────
 
-async function carregarPerfil() {
+async function carregarPerfil(eAdmin) {
   const usuarioId = lerUsuarioId(obterToken())
-  const [usuario, aluno, resumo] = await Promise.all([
+
+  if (eAdmin) {
+    const usuario = await obterUsuarioAtual()
+    return {
+      usuario,
+      aluno: null,
+      resumo: null,
+      curso: null,
+      concluidas: [],
+      emAndamento: [],
+      cargaHorariaPorTurma: {},
+    }
+  }
+
+  const [
+    usuario,
+    aluno,
+    resumo,
+    concluidas,
+    emAndamento,
+    cargaHorariaPorTurma,
+  ] = await Promise.all([
     obterUsuarioAtual(),
     obterDadosAluno(usuarioId),
     obterResumoAcademico(),
+    listarDisciplinas('concluida').catch(() => []),
+    listarDisciplinas('em-andamento').catch(() => []),
+    obterMapaCargaHorariaPorTurma().catch(() => ({})),
   ])
 
   let curso = null
@@ -69,14 +100,24 @@ async function carregarPerfil() {
     curso = await obterCurso(aluno.curso_id)
   }
 
-  return { usuario, aluno, resumo, curso }
+  return {
+    usuario,
+    aluno,
+    resumo,
+    curso,
+    concluidas: Array.isArray(concluidas) ? concluidas : [],
+    emAndamento: Array.isArray(emAndamento) ? emAndamento : [],
+    cargaHorariaPorTurma: cargaHorariaPorTurma || {},
+  }
 }
 
 // ─── Componentes internos ───────────────────────────────────────────────────
 
-function CampoInfo({ label, value, fullWidth = false }) {
+function CampoInfo({ label, value, fullWidth = false, className = '' }) {
   return (
-    <div className={`perfil__campo ${fullWidth ? 'perfil__campo--full' : ''}`}>
+    <div
+      className={`perfil__campo ${fullWidth ? 'perfil__campo--full' : ''} ${className}`.trim()}
+    >
       <span className="perfil__campo-label">{label}</span>
       <span className="perfil__campo-valor">{value || '—'}</span>
     </div>
@@ -87,16 +128,29 @@ function CampoInfo({ label, value, fullWidth = false }) {
 
 function MeuPerfil() {
   usePageTitle('Meu Perfil')
-  const { eAdmin } = useAuth()
+  const { eAdmin, atualizarSessaoUsuario } = useAuth()
   const { toast, showToast, clearToast } = useToast()
 
-  const carregarDados = useCallback(carregarPerfil, [])
-  const { data, loading, error, } = useAsyncData(carregarDados)
+  const carregarDados = useCallback(() => carregarPerfil(eAdmin), [eAdmin])
+  const { data, loading, error, execute } = useAsyncData(carregarDados, [
+    carregarDados,
+  ])
 
   // Estado do modal de edição
   const [modalAberto, setModalAberto] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [erroModal, setErroModal] = useState('')
+
+  // Estado do modal de foto de perfil
+  const [modalFotoAberto, setModalFotoAberto] = useState(false)
+  const [fotoUrl, setFotoUrl] = useState(null)
+  const [previewFotoUrl, setPreviewFotoUrl] = useState(null)
+  const [arquivoSelecionado, setArquivoSelecionado] = useState(null)
+  const [salvandoFoto, setSalvandoFoto] = useState(false)
+  const [erroFoto, setErroFoto] = useState('')
+  const fileInputRef = useRef(null)
+  const fotoUrlRef = useRef(null)
+  const previewFotoUrlRef = useRef(null)
 
   // Campos do formulário de edição
   const [form, setForm] = useState({
@@ -112,34 +166,126 @@ function MeuPerfil() {
   // Dados locais (atualizados após salvar)
   const [usuarioLocal, setUsuarioLocal] = useState(null)
 
-  const usuario = usuarioLocal || data?.usuario
+  const usuario = usuarioLocal ?? data?.usuario
   const aluno = data?.aluno
   const resumo = data?.resumo
   const curso = data?.curso
+  const concluidas = data?.concluidas
+  const emAndamento = data?.emAndamento
+  const cargaHorariaPorTurma = data?.cargaHorariaPorTurma
+  const concluidasCount = Array.isArray(concluidas) ? concluidas.length : 0
+  const emAndamentoCount = Array.isArray(emAndamento) ? emAndamento.length : 0
+  const fotoExibidaUrl = usuario?.tem_foto ? fotoUrl : null
 
-  // Sincroniza dados locais quando carrega da API
-  useEffect(() => {
-    if (data?.usuario && !usuarioLocal) {
-      setUsuarioLocal(data.usuario)
+  const atualizarFotoUrl = useCallback((novaUrl) => {
+    if (fotoUrlRef.current && fotoUrlRef.current !== novaUrl) {
+      URL.revokeObjectURL(fotoUrlRef.current)
     }
-  }, [data, usuarioLocal])
+    fotoUrlRef.current = novaUrl
+    setFotoUrl(novaUrl)
+  }, [])
+
+  const atualizarPreviewFotoUrl = useCallback((novaUrl) => {
+    if (previewFotoUrlRef.current && previewFotoUrlRef.current !== novaUrl) {
+      URL.revokeObjectURL(previewFotoUrlRef.current)
+    }
+    previewFotoUrlRef.current = novaUrl
+    setPreviewFotoUrl(novaUrl)
+  }, [])
+
+  // Carrega foto do usuário quando tem_foto === true
+  useEffect(() => {
+    let ativo = true
+    const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+
+    if (!usuario?.tem_foto || !usuarioId) {
+      return undefined
+    }
+
+    obterFotoPerfilUrl(usuarioId)
+      .then((url) => {
+        if (!ativo) {
+          if (url) URL.revokeObjectURL(url)
+          return
+        }
+        atualizarFotoUrl(url)
+      })
+      .catch(() => {
+        if (ativo) atualizarFotoUrl(null)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [usuario?.id, usuario?.tem_foto, atualizarFotoUrl])
+
+  // Revoga ObjectURLs ao desmontar
+  useEffect(() => {
+    return () => {
+      if (fotoUrlRef.current) {
+        URL.revokeObjectURL(fotoUrlRef.current)
+        fotoUrlRef.current = null
+      }
+      if (previewFotoUrlRef.current) {
+        URL.revokeObjectURL(previewFotoUrlRef.current)
+        previewFotoUrlRef.current = null
+      }
+    }
+  }, [])
 
   // ── Dados derivados ──────────────────────────────────────────────────────
 
   const nomeExibicao = usuario?.nome || '—'
   const matriculaExibicao = aluno?.matricula_id || usuario?.matricula || '—'
   const cursoExibicao = curso?.nome || (eAdmin ? 'Coordenação Acadêmica' : '—')
-  const campusExibicao = MOCK_DADOS_ACADEMICOS.campus
+  const campusExibicao = curso?.campus || ''
+  const modalidadeExibicao =
+    curso?.modalidade && curso?.tipo_formacao
+      ? `${curso.modalidade} · ${curso.tipo_formacao}`
+      : curso?.modalidade || '—'
+
+  const periodos = (
+    emAndamento?.length ? emAndamento : [...(emAndamento || []), ...(concluidas || [])]
+  )
+    .map((d) => d.semester)
+    .filter(Boolean)
+    .sort()
+  const periodoLetivoAtual =
+    periodos.length > 0 ? periodos[periodos.length - 1] : '—'
 
   const mediaGeral = resumo?.media_geral != null
     ? Number(resumo.media_geral).toLocaleString('pt-BR', { minimumFractionDigits: 1 })
     : '—'
 
-  const percentualIntegralizacao = Math.round(
-    (MOCK_DADOS_ACADEMICOS.cargaHorariaIntegralizada /
-      MOCK_DADOS_ACADEMICOS.cargaHorariaTotal) *
-      100
-  )
+  const idsAprovadasVistas = new Set()
+  const aprovadas = []
+  for (const d of concluidas || []) {
+    if (String(d.situacao || '').trim().toLowerCase() !== 'aprovado') continue
+    if (idsAprovadasVistas.has(d.id)) continue
+    idsAprovadasVistas.add(d.id)
+    aprovadas.push(d)
+  }
+
+  let horasDisciplinas = 0
+  let semCarga = false
+  for (const d of aprovadas) {
+    const ch = Number(cargaHorariaPorTurma?.[d.id]) || 0
+    if (ch > 0) {
+      horasDisciplinas += ch
+    } else {
+      semCarga = true
+    }
+  }
+
+  const horasComplementares = Number(resumo?.horas_complementares || 0)
+  const cargaIntegralizada = horasDisciplinas + horasComplementares
+  const cargaTotal = Number(curso?.carga_horaria_total) || 0
+  const integralizacaoIndisponivel =
+    cargaTotal <= 0 || (aprovadas.length > 0 && semCarga && horasDisciplinas === 0)
+  const percentualIntegralizacao =
+    !integralizacaoIndisponivel && cargaTotal > 0
+      ? Math.min(100, Math.round((cargaIntegralizada / cargaTotal) * 100))
+      : 0
 
   // ── Modal ────────────────────────────────────────────────────────────────
 
@@ -147,14 +293,148 @@ function MeuPerfil() {
     setForm({
       nome: usuario?.nome || '',
       email: usuario?.email || '',
-      cpf: usuario?.cpf ? mascaraCpf(usuario.cpf) : mascaraCpf('52998224725'),
-      telefone: usuario?.telefone ? mascaraTelefone(usuario.telefone) : mascaraTelefone('11987654321'),
+      cpf: usuario?.cpf ? mascaraCpf(usuario.cpf) : '',
+      telefone: usuario?.telefone ? mascaraTelefone(usuario.telefone) : '',
       senha: '',
       confirmarSenha: '',
     })
     setErros({})
     setErroModal('')
     setModalAberto(true)
+  }
+
+  function abrirModalFoto() {
+    atualizarPreviewFotoUrl(null)
+    setArquivoSelecionado(null)
+    setErroFoto('')
+    setModalFotoAberto(true)
+  }
+
+  function fecharModalFoto() {
+    if (salvandoFoto) return
+    atualizarPreviewFotoUrl(null)
+    setArquivoSelecionado(null)
+    setErroFoto('')
+    setModalFotoAberto(false)
+  }
+
+  function handleSelecionarArquivo(event) {
+    const arquivo = event.target.files?.[0]
+    event.target.value = ''
+    if (!arquivo) return
+
+    if (!TIPOS_FOTO_PERMITIDOS.includes(arquivo.type)) {
+      setErroFoto('Formato inválido. Selecione uma imagem JPG, PNG ou WebP.')
+      return
+    }
+
+    if (arquivo.size === 0) {
+      setErroFoto('O arquivo selecionado está vazio.')
+      return
+    }
+
+    if (arquivo.size > TAMANHO_MAX_FOTO_BYTES) {
+      setErroFoto('A imagem excede o limite máximo de 2 MB.')
+      return
+    }
+
+    setErroFoto('')
+    setArquivoSelecionado(arquivo)
+    atualizarPreviewFotoUrl(URL.createObjectURL(arquivo))
+  }
+
+  async function handleSalvarFoto() {
+    if (!arquivoSelecionado) return
+    setSalvandoFoto(true)
+    setErroFoto('')
+
+    try {
+      const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+      if (!usuarioId) {
+        throw new Error('Identificador do usuário não encontrado na sessão.')
+      }
+
+      const usuarioAtualizado = await enviarFotoPerfil(
+        usuarioId,
+        arquivoSelecionado
+      )
+      const novaUrl = await obterFotoPerfilUrl(usuarioId)
+
+      atualizarFotoUrl(novaUrl)
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setUsuarioLocal((prev) => ({
+        ...(prev || usuario || {}),
+        ...(typeof usuarioAtualizado === 'object' && usuarioAtualizado !== null
+          ? usuarioAtualizado
+          : {}),
+        tem_foto: true,
+      }))
+
+      window.dispatchEvent(
+        new CustomEvent('episteme:foto-perfil-atualizada', {
+          detail: { temFoto: true },
+        })
+      )
+      setModalFotoAberto(false)
+      showToast('Foto de perfil atualizada com sucesso!', 'success')
+    } catch (err) {
+      if (err instanceof ErroApi) {
+        setErroFoto(err.message || 'Não foi possível enviar a foto de perfil.')
+      } else {
+        setErroFoto('Não foi possível conectar ao servidor.')
+      }
+    } finally {
+      setSalvandoFoto(false)
+    }
+  }
+
+  async function handleRemoverFoto() {
+    if (!fotoUrl) {
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setErroFoto('')
+      return
+    }
+
+    setSalvandoFoto(true)
+    setErroFoto('')
+
+    try {
+      const usuarioId = usuario?.id || lerUsuarioId(obterToken())
+      if (!usuarioId) {
+        throw new Error('Identificador do usuário não encontrado na sessão.')
+      }
+
+      const usuarioAtualizado = await removerFotoPerfil(usuarioId)
+
+      atualizarFotoUrl(null)
+      atualizarPreviewFotoUrl(null)
+      setArquivoSelecionado(null)
+      setUsuarioLocal((prev) => ({
+        ...(prev || usuario || {}),
+        ...(typeof usuarioAtualizado === 'object' && usuarioAtualizado !== null
+          ? usuarioAtualizado
+          : {}),
+        tem_foto: false,
+      }))
+
+      window.dispatchEvent(
+        new CustomEvent('episteme:foto-perfil-atualizada', {
+          detail: { temFoto: false },
+        })
+      )
+      setModalFotoAberto(false)
+      showToast('Foto de perfil removida.', 'success')
+    } catch (err) {
+      if (err instanceof ErroApi) {
+        setErroFoto(err.message || 'Não foi possível remover a foto de perfil.')
+      } else {
+        setErroFoto('Não foi possível conectar ao servidor.')
+      }
+    } finally {
+      setSalvandoFoto(false)
+    }
   }
 
   function fecharModal() {
@@ -230,6 +510,9 @@ function MeuPerfil() {
       }
 
       const respostaAtualizacao = await atualizarUsuario(usuarioId, payload)
+
+      atualizarSessaoUsuario({ name: form.nome.trim() })
+      await execute()
 
       setUsuarioLocal((prev) => ({
         ...(prev || usuario || {}),
@@ -328,7 +611,9 @@ function MeuPerfil() {
         <div>
           <h1 className="meu-perfil__title">Meu Perfil</h1>
           <p className="meu-perfil__subtitle">
-            Consulte suas informações pessoais e acadêmicas.
+            {eAdmin
+              ? 'Consulte e atualize suas informações pessoais.'
+              : 'Consulte suas informações pessoais e acadêmicas.'}
           </p>
         </div>
       </section>
@@ -337,13 +622,22 @@ function MeuPerfil() {
       <section className="meu-perfil__identity-card">
         <div className="meu-perfil__avatar-wrap">
           <div className="meu-perfil__avatar">
-            <UserIcon size={36} />
+            {fotoExibidaUrl ? (
+              <img
+                src={fotoExibidaUrl}
+                alt={`Foto de perfil de ${nomeExibicao}`}
+                className="meu-perfil__avatar-img"
+              />
+            ) : (
+              <UserIcon size={36} />
+            )}
           </div>
           <button
             className="meu-perfil__avatar-camera"
             type="button"
-            aria-label="Alterar foto de perfil"
-            title="Alterar foto de perfil"
+            aria-label="Gerenciar foto de perfil"
+            title="Gerenciar foto de perfil"
+            onClick={abrirModalFoto}
           >
             <CameraIcon size={14} />
           </button>
@@ -351,19 +645,28 @@ function MeuPerfil() {
 
         <div className="meu-perfil__identity-info">
           <h2 className="meu-perfil__identity-name">{nomeExibicao}</h2>
-          <p className="meu-perfil__identity-matricula">
-            Matrícula:{' '}
-            <strong>{matriculaExibicao}</strong>
-          </p>
-          <p className="meu-perfil__identity-curso">
-            {cursoExibicao}
-            {campusExibicao && (
-              <>
-                <span className="meu-perfil__identity-sep"> · </span>
-                {campusExibicao}
-              </>
-            )}
-          </p>
+          {eAdmin ? (
+            <p className="meu-perfil__identity-curso">
+              Coordenação Acadêmica · Perfil Administrativo
+            </p>
+          ) : (
+            <>
+              {(aluno?.matricula_id || usuario?.matricula) && (
+                <p className="meu-perfil__identity-matricula">
+                  Matrícula: <strong>{matriculaExibicao}</strong>
+                </p>
+              )}
+              <p className="meu-perfil__identity-curso">
+                {cursoExibicao}
+                {campusExibicao && (
+                  <>
+                    <span className="meu-perfil__identity-sep"> · </span>
+                    {campusExibicao}
+                  </>
+                )}
+              </p>
+            </>
+          )}
         </div>
       </section>
 
@@ -379,7 +682,7 @@ function MeuPerfil() {
         </div>
 
         <Button
-          variant="dark"
+          variant="primary"
           size="sm"
           onClick={abrirModal}
           className="meu-perfil__btn-editar"
@@ -388,21 +691,39 @@ function MeuPerfil() {
           Editar dados
         </Button>
 
-        <div className="meu-perfil__campos-grid">
-          <CampoInfo label="NOME COMPLETO" value={usuario?.nome} />
-          <CampoInfo label="CPF" value={usuario?.cpf ? mascaraCpf(usuario.cpf) : '—'} />
+        <div
+          className={`meu-perfil__campos-grid ${
+            usuario?.data_nascimento
+              ? 'meu-perfil__campos-grid--pessoais'
+              : 'meu-perfil__campos-grid--pessoais-4'
+          }`}
+        >
           <CampoInfo
-            label="DATA DE NASCIMENTO"
-            value={formatarDataNascimento(usuario?.data_nascimento)}
+            label="NOME COMPLETO"
+            value={usuario?.nome}
+            className="perfil__campo--wide"
           />
-          <CampoInfo label="E-MAIL" value={usuario?.email} />
           <CampoInfo
-            label="ADMINISTRADOR"
-            value={eAdmin ? 'Sim' : 'Não'}
+            label="E-MAIL"
+            value={usuario?.email}
+            className="perfil__campo--wide"
           />
+          <CampoInfo
+            label="CPF"
+            value={usuario?.cpf ? mascaraCpf(usuario.cpf) : '—'}
+            className="perfil__campo--compact"
+          />
+          {usuario?.data_nascimento && (
+            <CampoInfo
+              label="DATA DE NASCIMENTO"
+              value={formatarDataNascimento(usuario.data_nascimento)}
+              className="perfil__campo--compact"
+            />
+          )}
           <CampoInfo
             label="CELULAR / TELEFONE"
             value={formatarTelefoneExibicao(usuario?.telefone)}
+            className="perfil__campo--compact"
           />
           {usuario?.endereco && (
             <CampoInfo
@@ -414,92 +735,105 @@ function MeuPerfil() {
         </div>
       </section>
 
-      {/* ── 4. Dados Acadêmicos ── */}
-      <section className="meu-perfil__section-card">
-        <div className="meu-perfil__section-header">
-          <div>
-            <h2 className="meu-perfil__section-title">Dados Acadêmicos</h2>
-            <p className="meu-perfil__section-subtitle">
-              Informações relacionadas à vida acadêmica do usuário.
-            </p>
+      {/* ── 4. Dados Acadêmicos (apenas estudante com vínculo) ── */}
+      {!eAdmin && Boolean(aluno) && (
+        <section className="meu-perfil__section-card">
+          <div className="meu-perfil__section-header">
+            <div>
+              <h2 className="meu-perfil__section-title">Dados Acadêmicos</h2>
+              <p className="meu-perfil__section-subtitle">
+                Informações relacionadas à vida acadêmica do usuário.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="meu-perfil__campos-grid">
-          <CampoInfo label="MATRÍCULA" value={matriculaExibicao} />
-          <CampoInfo label="CURSO" value={cursoExibicao} />
-          {/* MOCK: turno não possui endpoint */}
-          <CampoInfo label="TURNO" value={MOCK_DADOS_ACADEMICOS.turno} />
-          {/* MOCK: semestre letivo não possui endpoint */}
-          <CampoInfo
-            label="SEMESTRE LETIVO ATUAL"
-            value={MOCK_DADOS_ACADEMICOS.semestreLetivo}
-          />
-          {/* MOCK: situação não possui endpoint dedicado */}
-          <div className="perfil__campo">
-            <span className="perfil__campo-label">SITUAÇÃO</span>
-            <span className="perfil__campo-valor perfil__campo-valor--status">
-              <span className="meu-perfil__status-dot" />
-              {MOCK_DADOS_ACADEMICOS.situacao}
-            </span>
-          </div>
-          <CampoInfo
-            label="IRA / MÉDIA GERAL"
-            value={mediaGeral}
-          />
-        </div>
-
-        {/* Barra de integralização — MOCK */}
-        <div className="meu-perfil__integralizacao">
-          <div className="meu-perfil__integralizacao-header">
-            <span className="meu-perfil__integralizacao-label">
-              Integralização Curricular / Carga Horária
-            </span>
-            <span className="meu-perfil__integralizacao-valores">
-              <strong>
-                {MOCK_DADOS_ACADEMICOS.cargaHorariaIntegralizada.toLocaleString('pt-BR')}h
-              </strong>
-              {' / '}
-              {MOCK_DADOS_ACADEMICOS.cargaHorariaTotal.toLocaleString('pt-BR')}h{' '}
-              <span className="meu-perfil__integralizacao-pct">
-                ({percentualIntegralizacao}%)
-              </span>
-            </span>
-          </div>
-          <div
-            className="meu-perfil__progress-bar"
-            role="progressbar"
-            aria-valuenow={percentualIntegralizacao}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`Integralização curricular: ${percentualIntegralizacao}%`}
-          >
-            <div
-              className="meu-perfil__progress-fill"
-              style={{ width: `${percentualIntegralizacao}%` }}
+          <div className="meu-perfil__campos-grid">
+            <CampoInfo label="MATRÍCULA" value={aluno.matricula_id} />
+            <CampoInfo label="CURSO" value={curso?.nome || '—'} />
+            <CampoInfo label="MODALIDADE" value={modalidadeExibicao} />
+            <CampoInfo
+              label="PERÍODO LETIVO ATUAL"
+              value={periodoLetivoAtual}
             />
+            <div className="perfil__campo">
+              <span className="perfil__campo-label">SITUAÇÃO</span>
+              <span
+                className={`meu-perfil__situacao-badge ${
+                  aluno.ativo !== false
+                    ? 'meu-perfil__situacao-badge--ativo'
+                    : 'meu-perfil__situacao-badge--inativo'
+                }`}
+              >
+                {aluno.ativo !== false ? 'Ativo' : 'Inativo'}
+              </span>
+            </div>
+            <CampoInfo label="IRA / MÉDIA GERAL" value={mediaGeral} />
           </div>
-        </div>
 
-        {/* Badges de disciplinas — MOCK */}
-        <div className="meu-perfil__disciplinas-row">
-          <div className="meu-perfil__disciplinas-badges">
-            <Badge variant="dark" size="md">
-              Disciplinas concluídas ({MOCK_DADOS_ACADEMICOS.disciplinasConcluidas})
-            </Badge>
-            <Badge variant="soft" size="md">
-              Em andamento ({MOCK_DADOS_ACADEMICOS.disciplinasEmAndamento})
-            </Badge>
+          {/* Barra de integralização real */}
+          <div className="meu-perfil__integralizacao">
+            <div className="meu-perfil__integralizacao-header">
+              <span className="meu-perfil__integralizacao-label">
+                Integralização Curricular / Carga Horária
+              </span>
+              {integralizacaoIndisponivel ? (
+                <span className="meu-perfil__integralizacao-valores">
+                  {cargaIntegralizada > 0
+                    ? `${cargaIntegralizada.toLocaleString('pt-BR')}h apuradas`
+                    : 'Indisponível'}
+                </span>
+              ) : (
+                <span className="meu-perfil__integralizacao-valores">
+                  <strong>{cargaIntegralizada.toLocaleString('pt-BR')}h</strong>
+                  {' / '}
+                  {cargaTotal.toLocaleString('pt-BR')}h{' '}
+                  <span className="meu-perfil__integralizacao-pct">
+                    ({percentualIntegralizacao}%)
+                  </span>
+                </span>
+              )}
+            </div>
+            {integralizacaoIndisponivel ? (
+              <p className="meu-perfil__integralizacao-indisponivel">
+                Carga horária de integralização indisponível para o curso atual.
+              </p>
+            ) : (
+              <div
+                className="meu-perfil__progress-bar"
+                role="progressbar"
+                aria-valuenow={percentualIntegralizacao}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Integralização curricular: ${percentualIntegralizacao}%`}
+              >
+                <div
+                  className="meu-perfil__progress-fill"
+                  style={{ width: `${percentualIntegralizacao}%` }}
+                />
+              </div>
+            )}
           </div>
-          <Link
-            to={PATHS.minhasDisciplinas}
-            className="meu-perfil__ver-disciplinas"
-          >
-            <span>Ver minhas disciplinas</span>
-            <ArrowRightIcon size={12} />
-          </Link>
-        </div>
-      </section>
+
+          {/* Chips de disciplinas com contagens reais da API */}
+          <div className="meu-perfil__disciplinas-row">
+            <div className="meu-perfil__disciplinas-badges">
+              <span className="meu-perfil__disciplina-chip meu-perfil__disciplina-chip--concluidas">
+                Disciplinas concluídas ({concluidasCount})
+              </span>
+              <span className="meu-perfil__disciplina-chip meu-perfil__disciplina-chip--andamento">
+                Em andamento ({emAndamentoCount})
+              </span>
+            </div>
+            <Link
+              to={PATHS.minhasDisciplinas}
+              className="meu-perfil__ver-disciplinas"
+            >
+              <span>Ver minhas disciplinas</span>
+              <ArrowRightIcon size={12} />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* ── 5. Modal de edição ── */}
       <Modal
@@ -645,13 +979,99 @@ function MeuPerfil() {
               Cancelar
             </Button>
             <Button
-              variant="dark"
+              variant="primary"
               size="md"
               onClick={handleSalvar}
               disabled={salvando}
             >
               {salvando ? 'Salvando...' : 'Salvar alterações'}
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── 6. Modal de foto de perfil ── */}
+      <Modal
+        isOpen={modalFotoAberto}
+        onClose={fecharModalFoto}
+        title="Foto de perfil"
+        className="meu-perfil__modal"
+      >
+        <div className="meu-perfil__avatar-modal-body">
+          <div
+            className={`meu-perfil__avatar-preview${salvandoFoto ? ' meu-perfil__avatar-preview--loading' : ''}`}
+            aria-busy={salvandoFoto}
+          >
+            {previewFotoUrl || fotoExibidaUrl ? (
+              <img
+                src={previewFotoUrl || fotoExibidaUrl}
+                alt="Pré-visualização da foto de perfil"
+                className="meu-perfil__avatar-img"
+              />
+            ) : (
+              <UserIcon size={44} />
+            )}
+          </div>
+
+          <p className="meu-perfil__avatar-hints">
+            Formatos aceitos: JPG, PNG ou WebP. Tamanho máximo: 2 MB. Proporção
+            1:1 recomendada.
+          </p>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={handleSelecionarArquivo}
+          />
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={salvandoFoto}
+          >
+            Selecionar imagem
+          </Button>
+
+          {erroFoto && (
+            <p className="meu-perfil__form-erro" role="alert">
+              {erroFoto}
+            </p>
+          )}
+
+          <div className="meu-perfil__avatar-modal-footer">
+            {(fotoExibidaUrl || arquivoSelecionado) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleRemoverFoto}
+                disabled={salvandoFoto}
+                className="meu-perfil__btn-remover-foto"
+              >
+                Remover foto
+              </Button>
+            )}
+
+            <div className="meu-perfil__avatar-modal-actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={fecharModalFoto}
+                disabled={salvandoFoto}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSalvarFoto}
+                disabled={!arquivoSelecionado || salvandoFoto}
+              >
+                {salvandoFoto ? 'Salvando...' : 'Salvar foto'}
+              </Button>
+            </div>
           </div>
         </div>
       </Modal>

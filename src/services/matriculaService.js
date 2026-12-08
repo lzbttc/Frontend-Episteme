@@ -106,3 +106,20 @@ export async function obterMinhasSolicitacoes(filtros = {}) {
 export async function obterSolicitacaoPorProtocolo(protocolo) {
   return await requisitar('academico', `/matricula/solicitacoes/${protocolo}`)
 }
+
+/**
+ * Atualiza as turmas de uma solicitação de matrícula pendente.
+ *
+ * @param {string} protocolo - UUID do protocolo da solicitação
+ * @param {Array<string>} turmasIds - Lista de UUIDs das turmas atualizadas
+ * @returns {Promise<Object>} Dados da solicitação atualizada
+ */
+export async function atualizarSolicitacao(protocolo, turmasIds) {
+  return await requisitar('academico', `/matricula/solicitacoes/${protocolo}`, {
+    metodo: 'PUT',
+    corpo: {
+      turmas_ids: turmasIds,
+    },
+  })
+}
+

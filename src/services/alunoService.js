@@ -95,11 +95,23 @@ async function obterResumo() {
   }
 }
 
+async function buscarAlunoECurso(usuarioId) {
+  const aluno = await buscarCadastroAluno(usuarioId)
+  if (!aluno) {
+    return { aluno: null, curso: null }
+  }
+
+  const curso = await requisitar('academico', `/cursos/${aluno.curso_id}`)
+  return { aluno, curso }
+}
+
 export async function obterAluno() {
   const usuarioId = lerUsuarioId(obterToken())
-  const usuario = await requisitar('identidade', `/usuarios/${usuarioId}`)
-  const aluno = await buscarCadastroAluno(usuarioId)
-  const resumo = await obterResumo()
+  const [usuario, { aluno, curso }, resumo] = await Promise.all([
+    requisitar('identidade', `/usuarios/${usuarioId}`),
+    buscarAlunoECurso(usuarioId),
+    obterResumo(),
+  ])
   const metrics = resumo ? mapearMetricas(resumo) : []
 
   if (!aluno) {
@@ -112,8 +124,6 @@ export async function obterAluno() {
       metrics,
     }
   }
-
-  const curso = await requisitar('academico', `/cursos/${aluno.curso_id}`)
 
   return {
     student: {
@@ -163,6 +173,43 @@ export async function obterProximoCompromisso() {
 
   const proximo = resposta.compromissos?.[0]
   return proximo ? mapearCompromisso(proximo) : null
+}
+
+export async function listarCompromissos(limite = 10) {
+  const limiteSeguro = Math.min(50, Math.max(1, Number(limite) || 10))
+  let resposta
+  try {
+    resposta = await requisitar(
+      'academico',
+      `/alunos/me/compromissos?limite=${limiteSeguro}`
+    )
+  } catch (err) {
+    if (err instanceof ErroApi && err.status === 404) {
+      return []
+    }
+    throw err
+  }
+
+  const lista = [...(resposta?.compromissos || [])].sort((a, b) =>
+    String(a.data || '').localeCompare(String(b.data || ''))
+  )
+
+  return lista.map((item) => {
+    const { dia, mes, hora, temHorario, instante } = partesDaData(item.data)
+    const ehAvaliacaoSemHora = item.tipo === 'Avaliação' && hora === '00:00'
+    return {
+      id: item.id,
+      titulo: item.titulo,
+      tipo: item.tipo,
+      data: item.data,
+      disciplina: item.disciplina,
+      turma_id: item.turma_id,
+      dateDay: dia,
+      dateMonth: mes,
+      formattedDate: instante.toLocaleDateString('pt-BR'),
+      time: temHorario && !ehAvaliacaoSemHora ? hora : '',
+    }
+  })
 }
 
 export async function listarAcessoRapidoDestaque() {

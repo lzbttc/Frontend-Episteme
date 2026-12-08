@@ -113,10 +113,11 @@
   gap: 0.45rem;
   padding: 0.4rem 0.85rem;
   border-radius: 9999px;
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  color: var(--color-text, #090d16);
   font-size: 0.8125rem;
   font-weight: 600;
+  text-transform: capitalize;
 }
 
 .comprovante-hero-grid {
@@ -219,6 +220,47 @@
 
 .comprovante-actions-row a {
   text-decoration: none;
+}
+
+.comprovante-btn-download,
+.comprovante-btn-download-html,
+.comprovante-btn-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Banner de Sucesso ao Alterar Solicitação */
+.comprovante-sucesso-banner {
+  background-color: var(--color-surface-soft, #f5f2ea);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--color-text, #090d16);
+}
+
+.comprovante-sucesso-banner__icon {
+  color: var(--color-primary, #3b82f6);
+  flex-shrink: 0;
+  margin-top: 0.125rem;
+}
+
+.comprovante-sucesso-banner__text strong {
+  display: block;
+  font-size: 0.95rem;
+  margin-bottom: 0.2rem;
+  color: var(--color-text, #090d16);
+}
+
+.comprovante-sucesso-banner__text p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary, #71717a);
+  line-height: 1.4;
 }
 
 /* 4. Coluna Lateral: Painel de Acompanhamento */

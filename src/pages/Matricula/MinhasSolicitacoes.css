@@ -142,6 +142,7 @@
 .minhas-solicitacoes-td--protocolo strong {
   font-weight: 700;
   letter-spacing: 0.02em;
+  color: var(--color-text, #090d16);
 }
 
 .minhas-solicitacoes-status-pill {
@@ -150,10 +151,11 @@
   gap: 0.45rem;
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: var(--color-surface-soft, #f5f2ea);
+  color: var(--color-text, #090d16);
   font-size: 0.8125rem;
   font-weight: 600;
+  text-transform: capitalize;
 }
 
 .minhas-solicitacoes-loading,
@@ -172,4 +174,16 @@
   margin: 0;
   font-size: 0.9375rem;
   color: #64748b;
+}
+
+.minhas-solicitacoes-actions-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.minhas-solicitacoes-btn-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }

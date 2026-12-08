@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import GaugeCard from '../../components/GaugeCard/GaugeCard'
 import EventCard from '../../components/EventCard/EventCard'
@@ -14,6 +14,7 @@ import {
   MegaphoneIcon,
 } from '../../components/icons'
 import { PATHS } from '../../routes/paths'
+import { ACESSO_RAPIDO_INICIO } from '../../constants/acessoRapido'
 import { getGreeting } from '../../utils/greeting'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { useAsyncData } from '../../hooks/useAsyncData'
@@ -22,14 +23,13 @@ import { estaAtivoParaEstudante } from '../../services/comunicadoService'
 import {
   obterAluno,
   obterProximoCompromisso,
-  listarAcessoRapidoDestaque,
   listarNoticiasRecentes,
 } from '../../services/alunoService'
 import './PaginaInicial.css'
 
 function PaginaInicial() {
   usePageTitle('Portal Acadêmico')
-  const { eAdmin } = useAuth()
+  const { aluno, eAdmin } = useAuth()
   const [noticiaSelecionada, setNoticiaSelecionada] = useState(null)
   const [agoraTimestamp, setAgoraTimestamp] = useState(() => Date.now())
 
@@ -54,47 +54,18 @@ function PaginaInicial() {
     }
   }, [])
 
-  const carregarHome = useCallback(async () => {
-    const [alunoData, event, actions, news] = await Promise.all([
-      obterAluno(),
-      obterProximoCompromisso(),
-      listarAcessoRapidoDestaque(),
-      listarNoticiasRecentes(),
-    ])
+  const alunoQuery = useAsyncData(obterAluno, [])
+  const compromissoQuery = useAsyncData(obterProximoCompromisso, [])
+  const noticiasQuery = useAsyncData(listarNoticiasRecentes, [])
 
-    return {
-      student: alunoData.student,
-      metrics: alunoData.metrics,
-      event,
-      actions,
-      news,
-    }
-  }, [])
-
-  const { data, loading, error } = useAsyncData(carregarHome)
+  const student = alunoQuery.data?.student ?? aluno
+  const metrics = alunoQuery.data?.metrics ?? []
+  const event = compromissoQuery.data
 
   const noticiasVigentes = useMemo(() => {
-    const lista = Array.isArray(data?.news) ? data.news : []
+    const lista = Array.isArray(noticiasQuery.data) ? noticiasQuery.data : []
     return lista.filter((item) => estaAtivoParaEstudante(item, agoraTimestamp))
-  }, [data, agoraTimestamp])
-
-  if (loading) {
-    return (
-      <div className="pagina-inicial">
-        <p>Carregando dados acadêmicos...</p>
-      </div>
-    )
-  }
-
-  if (error || !data) {
-    return (
-      <div className="pagina-inicial">
-        <p>Não foi possível carregar os dados acadêmicos.</p>
-      </div>
-    )
-  }
-
-  const { student, metrics, event, actions } = data
+  }, [noticiasQuery.data, agoraTimestamp])
 
   return (
     <div className="pagina-inicial">
@@ -102,27 +73,56 @@ function PaginaInicial() {
       <section className="pagina-inicial__banner">
         <div className="pagina-inicial__greeting">
           <span className="pagina-inicial__badge">Portal Acadêmico</span>
-          <h1 className="pagina-inicial__title">
-            {getGreeting()}, {student.name.split(' ')[0]}!
-          </h1>
-          {student.course && (
-            <p className="pagina-inicial__course">{student.course}</p>
+          {student ? (
+            <>
+              <h1 className="pagina-inicial__title">
+                {getGreeting()}, {student.name.split(' ')[0]}!
+              </h1>
+              {student.course && (
+                <p className="pagina-inicial__course">{student.course}</p>
+              )}
+            </>
+          ) : alunoQuery.loading ? (
+            <div
+              className="pagina-inicial__banner-placeholder"
+              aria-busy="true"
+            >
+              <span className="pagina-inicial__skeleton pagina-inicial__skeleton--title" />
+              <span className="pagina-inicial__skeleton pagina-inicial__skeleton--course" />
+            </div>
+          ) : (
+            <h1 className="pagina-inicial__title">{getGreeting()}!</h1>
           )}
           <p className="pagina-inicial__subtitle">
             Acompanhe suas disciplinas, notas, prazos e mantenha sua jornada
             acadêmica sempre em dia.
           </p>
+          {alunoQuery.error && (
+            <p className="pagina-inicial__section-error">
+              Não foi possível atualizar os indicadores acadêmicos.
+            </p>
+          )}
         </div>
 
         <div className="pagina-inicial__gauges">
-          {metrics.map((metric) => (
-            <GaugeCard
-              key={metric.id}
-              value={metric.value}
-              label={metric.label}
-              percentage={metric.percentage}
-            />
-          ))}
+          {alunoQuery.loading && !alunoQuery.data ? (
+            [0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="pagina-inicial__skeleton pagina-inicial__skeleton--gauge"
+                aria-hidden="true"
+              />
+            ))
+          ) : (
+            metrics.map((metric) => (
+              <GaugeCard
+                key={metric.id}
+                value={metric.value}
+                label={metric.label}
+                percentage={metric.percentage}
+              />
+            ))
+          )}
         </div>
       </section>
 
@@ -142,50 +142,58 @@ function PaginaInicial() {
           }
           className="pagina-inicial__disciplines-header"
         />
-
-        <div className="pagina-inicial__disciplines-grid">
-          <article className="pagina-inicial__discipline-slot pagina-inicial__discipline-slot--empty">
-            <p className="pagina-inicial__empty-text">
-              Nenhuma disciplina em andamento encontrada.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              to={PATHS.minhasDisciplinas}
-              className="pagina-inicial__browse-btn"
-            >
-              Explorar Minhas Disciplinas
-            </Button>
-          </article>
-        </div>
       </section>
 
-      {/* 3. Middle Section: Next Event + Quick Actions */}
+      {/* 3. Compromissos & Acesso Rápido (2-Column Grid) */}
       <div className="pagina-inicial__two-col">
-        {/* Next Event Card */}
-        <section className="pagina-inicial__event-card">
+        {/* Left Column: Próximos compromissos (7 cols) */}
+        <section className="pagina-inicial__section pagina-inicial__col-left pagina-inicial__compromissos-card">
           <SectionHeading
             icon={
-              <div className="pagina-inicial__event-icon-tile">
+              <div className="pagina-inicial__compromissos-icon-tile">
                 <CalendarIcon size={20} />
               </div>
             }
-            title="Próximo evento"
-            subtitle="Aulas, provas e entregas de trabalhos"
-            className="pagina-inicial__event-header"
+            title="Próximos compromissos"
+            subtitle="Atividades avaliativas e sessões presenciais"
+            action={
+              <Button variant="ghost-light" size="sm" to={PATHS.proximosCompromissos}>
+                <span>Ver agenda</span>
+                <ArrowRightIcon size={12} className="arrow-shift" />
+              </Button>
+            }
+            className="pagina-inicial__compromissos-header"
           />
 
-          {event ? (
-            <EventCard event={event} />
-          ) : (
-            <div className="pagina-inicial__empty-event">
-              <p>Nenhum compromisso agendado para os próximos dias.</p>
-            </div>
-          )}
+          <div className="pagina-inicial__events-list">
+            {compromissoQuery.loading ? (
+              <p className="pagina-inicial__compromisso-status">
+                Carregando próximo compromisso...
+              </p>
+            ) : compromissoQuery.error ? (
+              <p className="pagina-inicial__compromisso-status">
+                Não foi possível carregar o próximo compromisso.
+              </p>
+            ) : event ? (
+              <EventCard event={event} />
+            ) : (
+              <div className="pagina-inicial__compromisso-empty">
+                <div className="pagina-inicial__compromisso-empty-text">
+                  <p className="pagina-inicial__compromisso-empty-title">
+                    Nenhum compromisso próximo
+                  </p>
+                  <p className="pagina-inicial__compromisso-empty-desc">
+                    Avaliações, entregas e sessões presenciais aparecerão aqui
+                    assim que forem agendadas.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
 
-        {/* Quick Actions Card */}
-        <section className="pagina-inicial__quick-actions-card">
+        {/* Right Column: Acesso rápido (5 cols) */}
+        <section className="pagina-inicial__section pagina-inicial__col-right pagina-inicial__acesso-rapido-card">
           <SectionHeading
             icon={
               <div className="pagina-inicial__acesso-rapido-icon-tile">
@@ -198,7 +206,7 @@ function PaginaInicial() {
           />
 
           <div className="pagina-inicial__actions-grid">
-            {actions.map((action) => (
+            {ACESSO_RAPIDO_INICIO.map((action) => (
               <QuickActionCard key={action.id} action={action} />
             ))}
           </div>
@@ -234,7 +242,15 @@ function PaginaInicial() {
         />
 
         <div className="pagina-inicial__news-list">
-          {noticiasVigentes.length === 0 ? (
+          {noticiasQuery.loading ? (
+            <p className="pagina-inicial__empty-news">
+              Carregando comunicados...
+            </p>
+          ) : noticiasQuery.error ? (
+            <p className="pagina-inicial__empty-news">
+              Não foi possível carregar os comunicados.
+            </p>
+          ) : noticiasVigentes.length === 0 ? (
             <p className="pagina-inicial__empty-news">
               Nenhum comunicado oficial ativo no momento.
             </p>
