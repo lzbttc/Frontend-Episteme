@@ -3,23 +3,27 @@ import MainLayout from '../layouts/MainLayout/MainLayout'
 import ProtectedRoute from './ProtectedRoute'
 import AdminRoute from './AdminRoute'
 import StudentRoute from './StudentRoute'
+import ProfessorRoute from './ProfessorRoute'
 import { useAuth } from '../hooks/useAuth'
 import ScrollToTop from '../components/ScrollToTop/ScrollToTop'
 
 import Login from '../pages/Login/Login'
 import PaginaInicial from '../pages/PaginaInicial/PaginaInicial'
 import PainelCoordenacao from '../pages/PainelCoordenacao/PainelCoordenacao'
+import PainelDocente from '../pages/PainelDocente/PainelDocente'
 import TurmaVirtual from '../pages/TurmaVirtual/TurmaVirtual'
 import MinhasDisciplinas from '../pages/MinhasDisciplinas/MinhasDisciplinas'
 import GradeHorarios from '../pages/GradeHorarios/GradeHorarios'
 import ProximosCompromissos from '../pages/ProximosCompromissos/ProximosCompromissos'
 import NoticiasEstudante from '../pages/NoticiasEstudante/NoticiasEstudante'
-import GerenciamentoNoticias from '../pages/GerenciamentoNoticias/GerenciamentoNoticias'
-import GerenciamentoAlunos from '../pages/GerenciamentoAlunos/GerenciamentoAlunos'
 import GerenciamentoTurmas from '../pages/GerenciamentoTurmas/GerenciamentoTurmas'
 import NotificacoesEstudante from '../pages/NotificacoesEstudante/NotificacoesEstudante'
 import CentralAjuda from '../pages/CentralAjuda/CentralAjuda'
-import EmBreve from '../pages/EmBreve/EmBreve'
+import PoliticaPrivacidade from '../pages/Legal/PoliticaPrivacidade'
+import TermosUso from '../pages/Legal/TermosUso'
+import DesempenhoAcademico from '../pages/DesempenhoAcademico/DesempenhoAcademico'
+import DocumentosAcademicos from '../pages/DocumentosAcademicos/DocumentosAcademicos'
+import CalendarioAcademico from '../pages/CalendarioAcademico/CalendarioAcademico'
 import NotFound from '../pages/NotFound/NotFound'
 import MeuPerfil from '../pages/MeuPerfil/MeuPerfil'
 import { MatriculaProvider } from '../pages/Matricula/context/MatriculaContext'
@@ -31,8 +35,18 @@ import MinhasSolicitacoes from '../pages/Matricula/MinhasSolicitacoes'
 import { PATHS } from './paths'
 
 function HomeRoute() {
+  const { eAdmin, eProfessor } = useAuth()
+  if (eAdmin) return <PainelCoordenacao />
+  if (eProfessor) return <PainelDocente />
+  return <PaginaInicial />
+}
+
+function TurmasRoute() {
   const { eAdmin } = useAuth()
-  return eAdmin ? <PainelCoordenacao /> : <PaginaInicial />
+  if (eAdmin) {
+    return <Navigate to={`${PATHS.inicio}?aba=turmas`} replace />
+  }
+  return <GerenciamentoTurmas />
 }
 
 function MatriculaLayout() {
@@ -66,7 +80,14 @@ function AppRoutes() {
           }
         >
           <Route path={PATHS.inicio} element={<HomeRoute />} />
-          <Route path={PATHS.noticias} element={<NoticiasEstudante />} />
+          <Route
+            path={PATHS.noticias}
+            element={
+              <StudentRoute>
+                <NoticiasEstudante />
+              </StudentRoute>
+            }
+          />
           <Route
             path={PATHS.minhasDisciplinas}
             element={
@@ -99,30 +120,33 @@ function AppRoutes() {
             element={<TurmaVirtual />}
           />
 
-          {/* Gerenciamento de Notícias exclusivo da Coordenação */}
+          {/* Rotas legadas da Coordenação redirecionadas para o Painel unificado */}
           <Route
             path={PATHS.gerenciamentoNoticias}
             element={
               <AdminRoute>
-                <GerenciamentoNoticias />
+                <Navigate to={`${PATHS.inicio}?aba=noticias`} replace />
               </AdminRoute>
             }
           />
 
-          {/* Gerenciamento de Alunos exclusivo da Coordenação */}
           <Route
             path={PATHS.gerenciamentoAlunos}
             element={
               <AdminRoute>
-                <GerenciamentoAlunos />
+                <Navigate to={`${PATHS.inicio}?aba=alunos`} replace />
               </AdminRoute>
             }
           />
 
-          {/* Gerenciamento de Turmas (Admin e Professor responsável) */}
+          {/* Gerenciamento de Turmas (Admin redireciona para aba; Professor mantém Minhas Turmas) */}
           <Route
             path={PATHS.gerenciamentoTurmas}
-            element={<GerenciamentoTurmas />}
+            element={
+              <ProfessorRoute>
+                <TurmasRoute />
+              </ProfessorRoute>
+            }
           />
 
           {/* Central de Ajuda */}
@@ -145,6 +169,42 @@ function AppRoutes() {
           <Route
             path={PATHS.meuPerfil}
             element={<MeuPerfil />}
+          />
+
+          {/* Desempenho Acadêmico (SA-83) */}
+          <Route
+            path={PATHS.desempenho}
+            element={
+              <StudentRoute>
+                <DesempenhoAcademico />
+              </StudentRoute>
+            }
+          />
+
+          {/* Documentos Acadêmicos (SA-86) */}
+          <Route
+            path={PATHS.documentos}
+            element={
+              <StudentRoute>
+                <DocumentosAcademicos />
+              </StudentRoute>
+            }
+          />
+
+          {/* Calendário Acadêmico (SA-26) */}
+          <Route
+            path={PATHS.calendario}
+            element={<CalendarioAcademico />}
+          />
+
+          {/* Cadastro de Professores redirecionado para o Painel unificado (SA-29) */}
+          <Route
+            path={PATHS.gerenciamentoProfessores}
+            element={
+              <AdminRoute>
+                <Navigate to={`${PATHS.inicio}?aba=professores`} replace />
+              </AdminRoute>
+            }
           />
 
           {/* Módulo de Solicitação de Matrícula */}
@@ -171,11 +231,9 @@ function AppRoutes() {
           />
         </Route>
 
-        {/* Página fora do layout principal */}
-        <Route
-          path={PATHS.emBreve}
-          element={<EmBreve />}
-        />
+        {/* Páginas legais públicas (acessíveis logado ou deslogado) */}
+        <Route path={PATHS.politicaPrivacidade} element={<PoliticaPrivacidade />} />
+        <Route path={PATHS.termosUso} element={<TermosUso />} />
 
         {/* Rota para páginas inexistentes */}
         <Route

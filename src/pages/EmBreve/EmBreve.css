@@ -30,7 +30,7 @@
   padding: 4px 10px;
   background-color: var(--color-surface-soft);
   color: var(--color-primary-dark);
-  border-radius: var(--radius-full);
+  border-radius: 8px;
   font-size: 0.75rem;
   font-weight: 700;
   margin-bottom: 16px;

@@ -38,15 +38,16 @@ export function identificarPerfilAutenticado(aluno, token) {
     if (payload?.e_admin === true) {
       return PERFIS.COORDENACAO
     }
+    if (payload?.e_professor === true) {
+      return PERFIS.PROFESSOR
+    }
   }
 
-  const matricula = aluno?.matricula?.toUpperCase() || ''
-
-  if (matricula.startsWith('ADM')) {
+  if (aluno?.eAdmin === true) {
     return PERFIS.COORDENACAO
   }
 
-  if (matricula.startsWith('P')) {
+  if (aluno?.eProfessor === true) {
     return PERFIS.PROFESSOR
   }
 

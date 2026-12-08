@@ -4,8 +4,8 @@ import './CardIdentificacaoAluno.css'
 export default function CardIdentificacaoAluno({ dadosCustomizados }) {
   const { aluno, eAdmin } = useAuth()
 
-  const nome = dadosCustomizados?.nome || aluno?.name || 'Lucas Costa'
-  const matricula = dadosCustomizados?.matricula || aluno?.matricula || '2023108420'
+  const nome = dadosCustomizados?.nome || aluno?.name || '—'
+  const matricula = dadosCustomizados?.matricula || aluno?.matricula || '—'
   const curso = dadosCustomizados?.curso || aluno?.course || (eAdmin ? 'Coordenação Acadêmica' : 'Engenharia de Software')
   const campus = dadosCustomizados?.campus || 'Campus II'
 

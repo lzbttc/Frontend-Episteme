@@ -17,3 +17,9 @@ export function usuarioEhAdmin(token) {
   const payload = decodificarPayloadJwt(token)
   return Boolean(payload?.e_admin)
 }
+
+export function usuarioEhProfessor(token) {
+  if (!token) return false
+  const payload = decodificarPayloadJwt(token)
+  return Boolean(payload?.e_professor)
+}

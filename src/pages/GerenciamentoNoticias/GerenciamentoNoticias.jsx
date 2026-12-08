@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Breadcrumb from '../../components/Breadcrumb/Breadcrumb'
 import Button from '../../components/Button/Button'
 import Badge from '../../components/Badge/Badge'
@@ -13,7 +13,6 @@ import {
   formatarParaInputLocal,
 } from '../../utils/dateValidation'
 import {
-  MegaphoneIcon,
   FileTextIcon,
   CheckCircleIcon,
   SearchIcon,
@@ -69,7 +68,11 @@ function extrairDiaMes(dataValor) {
   return { dia, mes }
 }
 
-function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
+function GerenciamentoNoticias({
+  embedded = false,
+  onDadosAlterados,
+  abrirNovoSignal = 0,
+}) {
   usePageTitle(embedded ? 'Painel da Coordenação' : 'Gerenciamento de Notícias')
   const { aluno, eAdmin } = useAuth()
   const usuarioId = aluno?.id
@@ -206,7 +209,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
   }, [mensagemSucesso])
 
   // Abertura da modal para novo cadastro
-  function abrirModalCriacao() {
+  const abrirModalCriacao = useCallback(() => {
     setModoForm('criar')
     setAbaAtivaForm('formulario')
     setComunicadoEditando(null)
@@ -222,7 +225,15 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
     setConflitoInfo(null)
     setExibindoComparacaoConflito(false)
     setModalFormAberta(true)
-  }
+  }, [])
+
+  const ultimoSignalRef = useRef(abrirNovoSignal)
+  useEffect(() => {
+    if (abrirNovoSignal > 0 && abrirNovoSignal !== ultimoSignalRef.current) {
+      ultimoSignalRef.current = abrirNovoSignal
+      Promise.resolve().then(() => abrirModalCriacao())
+    }
+  }, [abrirNovoSignal, abrirModalCriacao])
 
   // Abertura da modal para edição de um item existente
   function abrirModalEdicao(comunicado) {
@@ -694,33 +705,20 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
       {/* ====================================================================
           A. Cabeçalho Administrativo Refinado
           ==================================================================== */}
-      {embedded ? (
-        <div className="gerenciamento-noticias__embedded-bar">
-          <Button
-            variant="primary"
-            size="md"
-            onClick={abrirModalCriacao}
-            className="gerenciamento-noticias__btn-novo"
-          >
-            <MegaphoneIcon size={16} aria-hidden="true" />
-            <span>Novo Comunicado</span>
-          </Button>
-        </div>
-      ) : (
+      {!embedded && (
         <header className="gerenciamento-noticias__header">
           <Breadcrumb
             items={[
               { label: 'Portal Acadêmico', to: PATHS.inicio },
-              { label: 'Gerenciamento de Notícias' },
+              { label: 'Painel da Coordenação', to: PATHS.inicio },
+              { label: 'Notícias' },
             ]}
           />
 
           <div className="gerenciamento-noticias__header-body">
             <div className="gerenciamento-noticias__header-info">
               <div className="gerenciamento-noticias__title-group">
-                <h1 className="gerenciamento-noticias__title">
-                  Gerenciamento de Notícias
-                </h1>
+                <h1 className="gerenciamento-noticias__title">Notícias</h1>
                 {eAdmin && (
                   <Badge variant="primary" size="sm">
                     Coordenação
@@ -740,8 +738,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
                 onClick={abrirModalCriacao}
                 className="gerenciamento-noticias__btn-novo"
               >
-                <MegaphoneIcon size={16} aria-hidden="true" />
-                <span>Novo Comunicado</span>
+                + Novo comunicado
               </Button>
             </div>
           </div>
@@ -800,10 +797,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
             }`}
             onClick={() => setFiltroStatus('todos')}
           >
-            Todos
-            <span className="gerenciamento-noticias__filter-count">
-              {contadores.todos}
-            </span>
+            Todos ({contadores.todos})
           </button>
 
           <button
@@ -817,10 +811,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
             }`}
             onClick={() => setFiltroStatus('publicados')}
           >
-            Publicados
-            <span className="gerenciamento-noticias__filter-count">
-              {contadores.publicados}
-            </span>
+            Publicados ({contadores.publicados})
           </button>
 
           <button
@@ -834,10 +825,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
             }`}
             onClick={() => setFiltroStatus('programados')}
           >
-            Programados
-            <span className="gerenciamento-noticias__filter-count">
-              {contadores.programados}
-            </span>
+            Programados ({contadores.programados})
           </button>
 
           <button
@@ -851,10 +839,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
             }`}
             onClick={() => setFiltroStatus('rascunhos')}
           >
-            Rascunhos
-            <span className="gerenciamento-noticias__filter-count">
-              {contadores.rascunhos}
-            </span>
+            Rascunhos ({contadores.rascunhos})
           </button>
 
           <button
@@ -868,10 +853,7 @@ function GerenciamentoNoticias({ embedded = false, onDadosAlterados }) {
             }`}
             onClick={() => setFiltroStatus('expirados')}
           >
-            Expirados
-            <span className="gerenciamento-noticias__filter-count">
-              {contadores.expirados}
-            </span>
+            Expirados ({contadores.expirados})
           </button>
         </div>
 

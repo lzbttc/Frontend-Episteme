@@ -20,7 +20,6 @@ import {
   FileTextIcon,
   CalendarIcon,
 } from '../../components/icons'
-import { TURMAS_DEMONSTRACAO } from './mocks/turmasMock'
 import './SelecaoTurmas.css'
 
 const DIAS_OPCOES = ['Todos', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']
@@ -129,31 +128,30 @@ export default function SelecaoTurmas() {
 
         if (Array.isArray(lista) && lista.length > 0) {
           setPeriodos(lista)
-          const aberto = lista.find((p) => p.status === 'aberto') || lista[0]
-          if (aberto && !periodoSelecionado) {
-            setPeriodoSelecionado(aberto.periodo_letivo)
-            setPeriodoInfo(aberto)
+          const selecionado = lista.find(
+            (p) => p.periodo_letivo === periodoSelecionado
+          )
+          const aberto = lista.find((p) => p.status === 'aberto')
+          const periodoAtualizado =
+            (selecionado?.status === 'aberto' && selecionado) ||
+            aberto ||
+            selecionado ||
+            lista[0]
+          setPeriodoInfo(periodoAtualizado)
+          if (periodoAtualizado.periodo_letivo !== periodoSelecionado) {
+            setPeriodoSelecionado(periodoAtualizado.periodo_letivo)
           }
         } else {
-          const mockPeriodo = {
-            periodo_letivo: '2026.2',
-            status: 'aberto',
-            data_inicial: '2026-11-10T00:00:00Z',
-            data_final: '2026-11-25T23:59:59Z',
-          }
-          setPeriodos([mockPeriodo])
-          setPeriodoInfo(mockPeriodo)
+          setPeriodos([])
+          setPeriodoInfo(null)
         }
-      } catch {
+      } catch (err) {
         if (!ativo) return
-        const mockPeriodo = {
-          periodo_letivo: '2026.2',
-          status: 'aberto',
-          data_inicial: '2026-11-10T00:00:00Z',
-          data_final: '2026-11-25T23:59:59Z',
-        }
-        setPeriodos([mockPeriodo])
-        setPeriodoInfo(mockPeriodo)
+        setPeriodos([])
+        setPeriodoInfo(null)
+        setErro(
+          err?.message || 'Não foi possível carregar os períodos de matrícula.'
+        )
       }
     }
     carregarPeriodos()
@@ -176,13 +174,16 @@ export default function SelecaoTurmas() {
       if (filtroHorarioFim) filtrosApi.horario_fim = filtroHorarioFim
 
       const resposta = await obterTurmasDisponiveis(periodoSelecionado, filtrosApi)
-      if (Array.isArray(resposta?.turmas) && resposta.turmas.length > 0) {
+      if (Array.isArray(resposta?.turmas)) {
         setTurmas(resposta.turmas)
       } else {
-        setTurmas(TURMAS_DEMONSTRACAO)
+        setTurmas([])
       }
-    } catch {
-      setTurmas(TURMAS_DEMONSTRACAO)
+    } catch (err) {
+      setTurmas([])
+      setErro(
+        err?.message || 'Não foi possível carregar as turmas disponíveis.'
+      )
     } finally {
       setLoading(false)
     }
@@ -254,16 +255,9 @@ export default function SelecaoTurmas() {
   const turmasDaSolicitacaoExistente = useMemo(() => {
     if (!solicitacaoExistente || !Array.isArray(solicitacaoExistente.turmas_ids)) return []
     const ids = solicitacaoExistente.turmas_ids.map(String)
-    const pool = turmas.length > 0 ? turmas : TURMAS_DEMONSTRACAO
+    const pool = turmas
     const encontradas = pool.filter((t) => ids.includes(String(t.id)))
     const idsEncontrados = new Set(encontradas.map((t) => String(t.id)))
-
-    TURMAS_DEMONSTRACAO.forEach((t) => {
-      if (ids.includes(String(t.id)) && !idsEncontrados.has(String(t.id))) {
-        encontradas.push(t)
-        idsEncontrados.add(String(t.id))
-      }
-    })
 
     const faltantes = ids
       .filter((id) => !idsEncontrados.has(id))
@@ -286,8 +280,7 @@ export default function SelecaoTurmas() {
   }, [turmasDaSolicitacaoExistente])
 
   function handleIniciarEdicao() {
-    const pool = turmas.length > 0 ? turmas : TURMAS_DEMONSTRACAO
-    iniciarEdicao(solicitacaoExistente, pool)
+    iniciarEdicao(solicitacaoExistente, turmas)
   }
 
   function handleCancelarEdicao() {
@@ -319,7 +312,7 @@ export default function SelecaoTurmas() {
     })
   }, [turmas, buscaTexto, filtroDia])
 
-  const periodoAberto = periodoInfo?.status === 'aberto' || !periodoInfo?.status
+  const periodoAberto = periodoInfo?.status === 'aberto'
 
   function limparFiltros() {
     setBuscaTexto('')
@@ -647,8 +640,9 @@ export default function SelecaoTurmas() {
               <div className="matricula-turmas-header">
                 <h2 className="matricula-turmas-title">Turmas ofertadas</h2>
                 <span className="matricula-turmas-count">
-                  {turmasFiltradas.length}{' '}
-                  {turmasFiltradas.length === 1 ? 'turma' : 'turmas'} · Engenharia de Software
+                  {erro
+                    ? 'Ofertas indisponíveis no momento'
+                    : `${turmasFiltradas.length} ${turmasFiltradas.length === 1 ? 'turma' : 'turmas'} · Engenharia de Software`}
                 </span>
               </div>
 
@@ -657,6 +651,9 @@ export default function SelecaoTurmas() {
               ) : erro ? (
                 <div className="matricula-erro-box" role="alert">
                   <p>{erro}</p>
+                  <Button type="button" variant="outline" size="sm" onClick={carregarTurmas}>
+                    Tentar novamente
+                  </Button>
                 </div>
               ) : turmasFiltradas.length === 0 ? (
                 <div className="matricula-empty-box">

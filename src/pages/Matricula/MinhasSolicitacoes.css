@@ -150,7 +150,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.35rem 0.75rem;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: var(--color-surface-soft, #f5f2ea);
   color: var(--color-text, #090d16);
   font-size: 0.8125rem;

@@ -15,7 +15,7 @@ import {
   PdfIcon,
   DownloadIcon,
 } from '../../components/icons'
-import { TURMAS_DEMONSTRACAO } from './mocks/turmasMock'
+import { useAuth } from '../../hooks/useAuth'
 import './ComprovanteSolicitacao.css'
 
 function formatarSituacao(situacao) {
@@ -92,21 +92,25 @@ export default function ComprovanteSolicitacao() {
   }, [carregarDadosSolicitacao])
 
   // Dados formatados
+  const { aluno } = useAuth()
   const protocoloExibicao =
     protocoloParam ||
     solicitacao?.protocolo ||
     solicitacao?.id ||
-    'MAT-2026-001842'
+    '—'
 
   const dataIso = solicitacao?.data_solicitacao || new Date().toISOString()
   const { dataCompleta, dataCurta } = formatarDataHora(dataIso)
 
-  const periodo = solicitacao?.periodo_letivo || periodoSelecionado || '2026.2'
+  const periodo = solicitacao?.periodo_letivo || periodoSelecionado || '—'
   const situacao = formatarSituacao(solicitacao?.situacao || 'Pendente')
 
-  // Lista de turmas a exibir: se houver turmas selecionadas no contexto, usa-as; caso contrário, usa turmas do mock
   const turmasExibidas =
-    turmasSelecionadas.length > 0 ? turmasSelecionadas : TURMAS_DEMONSTRACAO.slice(0, 3)
+    turmasSelecionadas.length > 0
+      ? turmasSelecionadas
+      : Array.isArray(solicitacao?.turmas)
+        ? solicitacao.turmas
+        : []
 
   const cargaHoraria =
     cargaHorariaTotal > 0
@@ -395,15 +399,15 @@ export default function ComprovanteSolicitacao() {
     <div class="info-grid">
       <div class="info-cell">
         <span class="info-label">Discente</span>
-        <span class="info-val">Lucas Costa</span>
+        <span class="info-val">${aluno?.name || '—'}</span>
       </div>
       <div class="info-cell">
         <span class="info-label">Matrícula</span>
-        <span class="info-val">2023108420</span>
+        <span class="info-val">${aluno?.matricula || '—'}</span>
       </div>
       <div class="info-cell">
         <span class="info-label">Curso</span>
-        <span class="info-val">Engenharia de Software</span>
+        <span class="info-val">${aluno?.course || '—'}</span>
       </div>
       <div class="info-cell">
         <span class="info-label">Protocolo de Registro</span>

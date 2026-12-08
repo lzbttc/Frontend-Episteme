@@ -8,6 +8,9 @@ import {
   UserFilledIcon,
   ClockSolidIcon,
   ZapOutlineIcon,
+  BarChartIcon,
+  FileTextIcon,
+  CalendarIcon,
   CalendarGridIcon,
   SwapArrowsIcon,
   MegaphoneIcon,
@@ -16,8 +19,8 @@ import { useAsyncData } from '../../hooks/useAsyncData'
 import {
   listarDisciplinas,
   listarAvisosRecentes,
-  listarAcoesRapidas,
 } from '../../services/disciplinaService'
+import { ACESSO_RAPIDO_DISCIPLINAS } from '../../constants/acessoRapido'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import imagemCard from '../../assets/imagem-card.png'
 import './MinhasDisciplinas.css'
@@ -27,10 +30,9 @@ const EMPTY_LIST = []
 function MinhasDisciplinas() {
   const navigate = useNavigate()
   const carregarDisciplinas = useCallback(async () => {
-    const [allDisciplines, notices, actions] = await Promise.all([
+    const [allDisciplines, notices] = await Promise.all([
       listarDisciplinas(),
       listarAvisosRecentes(),
-      listarAcoesRapidas(),
     ])
 
     return {
@@ -41,7 +43,6 @@ function MinhasDisciplinas() {
         (d) => d.status === 'concluida'
       ),
       recentNotices: notices,
-      quickActions: actions,
     }
   }, [])
 
@@ -49,7 +50,6 @@ function MinhasDisciplinas() {
 
   const activeDisciplines = data?.activeDisciplines || EMPTY_LIST
   const completedDisciplines = data?.completedDisciplines || EMPTY_LIST
-  const quickActions = data?.quickActions || EMPTY_LIST
   const recentNotices = data?.recentNotices || EMPTY_LIST
 
   const [activeTab, setActiveTab] = useState('andamento') // 'andamento' | 'concluidas' | 'todas'
@@ -97,7 +97,10 @@ function MinhasDisciplinas() {
     }
     if (action?.actionKey === 'ajuste-matricula') {
       navigate(PATHS.matricula)
+      return
     }
+    const destinations = { desempenho: PATHS.desempenho, documentos: PATHS.documentos, calendario: PATHS.calendario }
+    if (destinations[action?.actionKey]) navigate(destinations[action.actionKey])
   }
 
   if (loading) {
@@ -396,7 +399,7 @@ function MinhasDisciplinas() {
             </div>
 
             <div className="minhas-disciplinas__quick-action-tiles">
-              {quickActions.map((action) => (
+              {ACESSO_RAPIDO_DISCIPLINAS.map((action) => (
                 <button
                   key={action.id || action.actionKey}
                   type="button"
@@ -405,7 +408,13 @@ function MinhasDisciplinas() {
                   title={action.title}
                 >
                   <div className="minhas-disciplinas__tile-icon-wrapper">
-                    {action.actionKey === 'grade-horarios' ? (
+                    {action.actionKey === 'desempenho' ? (
+                      <BarChartIcon size={18} />
+                    ) : action.actionKey === 'documentos' ? (
+                      <FileTextIcon size={18} />
+                    ) : action.actionKey === 'calendario' ? (
+                      <CalendarIcon size={18} />
+                    ) : action.actionKey === 'grade-horarios' ? (
                       <CalendarGridIcon />
                     ) : (
                       <SwapArrowsIcon />

@@ -58,39 +58,9 @@ export default function MinhasSolicitacoes() {
         }
       }
 
-      // Se a API retornar vazia e não houver solicitação recente, usa a do protótipo como fallback ilustrativo
-      if (lista.length === 0) {
-        lista = [
-          {
-            id: 'MAT-2026-001842',
-            protocolo: 'MAT-2026-001842',
-            periodo_letivo: '2026.2',
-            data_solicitacao: '2026-09-16T10:42:00',
-            turmas_ids: ['t1', 't2', 't3'],
-            quantidade_turmas: 3,
-            situacao: 'Pendente',
-          },
-        ]
-      }
-
       setSolicitacoes(lista)
     } catch {
-      // Fallback em caso de erro na API
-      if (solicitacaoRecente) {
-        setSolicitacoes([solicitacaoRecente])
-      } else {
-        setSolicitacoes([
-          {
-            id: 'MAT-2026-001842',
-            protocolo: 'MAT-2026-001842',
-            periodo_letivo: '2026.2',
-            data_solicitacao: '2026-09-16T10:42:00',
-            turmas_ids: ['t1', 't2', 't3'],
-            quantidade_turmas: 3,
-            situacao: 'Pendente',
-          },
-        ])
-      }
+      setSolicitacoes(solicitacaoRecente ? [solicitacaoRecente] : [])
     } finally {
       setCarregando(false)
     }
@@ -194,7 +164,7 @@ export default function MinhasSolicitacoes() {
                       <td className="minhas-solicitacoes-td--protocolo">
                         <strong>{protocolo}</strong>
                       </td>
-                      <td>{item.periodo_letivo || '2026.2'}</td>
+                      <td>{item.periodo_letivo || '—'}</td>
                       <td>{formatarDataEnvio(item.data_solicitacao)}</td>
                       <td>{qtdTurmas}</td>
                       <td>
@@ -217,7 +187,12 @@ export default function MinhasSolicitacoes() {
                               size="sm"
                               className="minhas-solicitacoes-btn-editar"
                               onClick={() => {
-                                iniciarEdicao(item, [])
+                                const turmasSelecionadas = Array.isArray(item.turmas)
+                                  ? item.turmas
+                                  : Array.isArray(item.itens)
+                                    ? item.itens
+                                    : []
+                                iniciarEdicao(item, turmasSelecionadas)
                                 navigate(PATHS.matricula)
                               }}
                             >

@@ -17,6 +17,24 @@ export const ACESSO_RAPIDO_INICIO = [
 
 export const ACESSO_RAPIDO_DISCIPLINAS = [
   {
+    id: 'desempenho',
+    title: 'Desempenho Acadêmico',
+    subtitle: 'Notas, avaliações e frequência',
+    actionKey: 'desempenho',
+  },
+  {
+    id: 'documentos',
+    title: 'Documentos Acadêmicos',
+    subtitle: 'Declarações e protocolos',
+    actionKey: 'documentos',
+  },
+  {
+    id: 'calendario',
+    title: 'Calendário Acadêmico',
+    subtitle: 'Datas e prazos oficiais',
+    actionKey: 'calendario',
+  },
+  {
     id: 'horarios',
     title: 'Grade de Horários',
     subtitle: 'Cronograma semanal unificado',

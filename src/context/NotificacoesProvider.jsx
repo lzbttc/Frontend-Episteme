@@ -179,7 +179,8 @@ function processarNotificacoes(pendenciasRes, comunicadosRes) {
  * e sincronização com o Header e a página de notificações.
  */
 export function NotificacoesProvider({ children }) {
-  const { token } = useAuth()
+  const { token, eAdmin, eProfessor } = useAuth()
+  const ehEstudante = Boolean(token) && !eAdmin && !eProfessor
   const [notificacoes, setNotificacoes] = useState([])
   const [loading, setLoading] = useState(Boolean(token))
   const [error, setError] = useState(null)
@@ -212,7 +213,7 @@ export function NotificacoesProvider({ children }) {
 
     try {
       const resultados = await Promise.allSettled([
-        getPendencias(),
+        ehEstudante ? getPendencias() : Promise.resolve({ pendencias: [] }),
         listarTodasNoticiasEstudante(),
       ])
       const todas = processarNotificacoes(resultados[0], resultados[1])
@@ -222,7 +223,7 @@ export function NotificacoesProvider({ children }) {
       setError('Não foi possível carregar as notificações e pendências.')
       setLoading(false)
     }
-  }, [token])
+  }, [token, ehEstudante])
 
   useEffect(() => {
     let ativo = true
@@ -231,7 +232,10 @@ export function NotificacoesProvider({ children }) {
       return undefined
     }
 
-    Promise.allSettled([getPendencias(), listarTodasNoticiasEstudante()])
+    Promise.allSettled([
+      ehEstudante ? getPendencias() : Promise.resolve({ pendencias: [] }),
+      listarTodasNoticiasEstudante(),
+    ])
       .then(([pendenciasRes, comunicadosRes]) => {
         if (!ativo) return
         const todas = processarNotificacoes(pendenciasRes, comunicadosRes)
@@ -248,7 +252,7 @@ export function NotificacoesProvider({ children }) {
     return () => {
       ativo = false
     }
-  }, [token])
+  }, [token, ehEstudante])
 
   const toggleMarcarComoLida = useCallback((id) => {
     setLidas((prev) =>

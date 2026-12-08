@@ -18,6 +18,8 @@ import {
   listarProfessoresAdmin,
   listarAlunosAdmin,
 } from '../../services/horarioService'
+import { enriquecerNomesProfessores } from '../../services/turmaService'
+import { enriquecerNomesAlunos } from '../../services/gerenciamentoAlunoService'
 import './GradeHorarios.css'
 
 const DIAS_SEMANA = [
@@ -83,7 +85,7 @@ function ehProximaAulaCorrespondente(horario, proximaAula) {
 
 function GradeHorarios() {
   usePageTitle('Grade de Horários')
-  const { eAdmin } = useAuth()
+  const { eAdmin, eProfessor } = useAuth()
   const [diaMobile, setDiaMobile] = useState(diaInicialMobile)
   const [filtroAdminTipo, setFiltroAdminTipo] = useState('professor')
   const [filtroAdminId, setFiltroAdminId] = useState('')
@@ -93,19 +95,22 @@ function GradeHorarios() {
 
   const carregarInicial = useCallback(async () => {
     const usuarioId = lerUsuarioId(obterToken())
-    const aluno = await obterCadastroAlunoPorUsuario(usuarioId)
 
-    if (aluno) {
-      const [horarios, proximasAulas] = await Promise.all([
-        obterHorariosAluno(aluno.id),
-        obterProximasAulas(5),
-      ])
-      return {
-        perfil: 'aluno',
-        horarios,
-        proximaAula: proximasAulas[0] || null,
-        professores: [],
-        alunos: [],
+    if (!eProfessor && !eAdmin) {
+      const aluno = await obterCadastroAlunoPorUsuario(usuarioId)
+
+      if (aluno) {
+        const [horarios, proximasAulas] = await Promise.all([
+          obterHorariosAluno(aluno.id),
+          obterProximasAulas(5),
+        ])
+        return {
+          perfil: 'aluno',
+          horarios,
+          proximaAula: proximasAulas[0] || null,
+          professores: [],
+          alunos: [],
+        }
       }
     }
 
@@ -122,9 +127,13 @@ function GradeHorarios() {
     }
 
     if (eAdmin) {
-      const [professores, alunos] = await Promise.all([
+      const [professoresRaw, alunosRaw] = await Promise.all([
         listarProfessoresAdmin().catch(() => []),
         listarAlunosAdmin().catch(() => []),
+      ])
+      const [professores, alunos] = await Promise.all([
+        enriquecerNomesProfessores(professoresRaw),
+        enriquecerNomesAlunos(alunosRaw),
       ])
       return {
         perfil: 'admin',
@@ -142,7 +151,7 @@ function GradeHorarios() {
       professores: [],
       alunos: [],
     }
-  }, [eAdmin])
+  }, [eAdmin, eProfessor])
 
   const { data, loading, error, execute } = useAsyncData(carregarInicial)
 
@@ -208,11 +217,18 @@ function GradeHorarios() {
     <div className="grade-horarios">
       <header className="grade-horarios__header-card">
         <Breadcrumb
-          items={[
-            { label: 'Portal Acadêmico', to: PATHS.inicio },
-            { label: 'Minhas Disciplinas', to: PATHS.minhasDisciplinas },
-            { label: 'Grade de Horários' },
-          ]}
+          items={
+            eProfessor || eAdmin || perfil === 'professor' || perfil === 'admin'
+              ? [
+                  { label: 'Portal Acadêmico', to: PATHS.inicio },
+                  { label: 'Grade de Horários' },
+                ]
+              : [
+                  { label: 'Portal Acadêmico', to: PATHS.inicio },
+                  { label: 'Minhas Disciplinas', to: PATHS.minhasDisciplinas },
+                  { label: 'Grade de Horários' },
+                ]
+          }
         />
         <div className="grade-horarios__header-row">
           <div>
@@ -284,8 +300,8 @@ function GradeHorarios() {
               ).map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.nome
-                    ? `${item.nome} (${item.matricula_id || item.id.slice(0, 8)})`
-                    : `Matrícula ${item.matricula_id || item.id.slice(0, 8)}`}
+                    ? `${item.nome} (${item.matricula_id || 'Sem matrícula'})`
+                    : item.matricula_id || 'Sem identificação'}
                 </option>
               ))}
             </select>
@@ -355,15 +371,22 @@ function GradeHorarios() {
             Tentar novamente
           </Button>
         </div>
+      ) : perfil === 'admin' && !filtroAdminId ? (
+        <div className="grade-horarios__empty">
+          <h2 className="grade-horarios__empty-title">
+            Selecione um professor ou aluno acima para consultar a grade semanal.
+          </h2>
+          <p className="grade-horarios__empty-desc">
+            Escolha o perfil e o nome no filtro superior para visualizar os horários alocados.
+          </p>
+        </div>
       ) : horariosAtivos.length === 0 ? (
         <div className="grade-horarios__empty">
           <h2 className="grade-horarios__empty-title">
             Nenhuma aula cadastrada para esta semana.
           </h2>
           <p className="grade-horarios__empty-desc">
-            {perfil === 'admin' && !filtroAdminId
-              ? 'Selecione um professor ou aluno acima para visualizar o cronograma.'
-              : 'Os horários aparecerão aqui assim que suas turmas forem alocadas.'}
+            Os horários aparecerão aqui assim que suas turmas forem alocadas.
           </p>
         </div>
       ) : (

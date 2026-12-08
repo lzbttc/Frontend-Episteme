@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { AuthContext } from './AuthContext'
-import { login as apiLogin } from '../services/authService'
+import { login as apiLogin, lerUsuarioId } from '../services/authService'
 import { obterAluno } from '../services/alunoService'
 import {
   definirAoExpirarSessao,
@@ -8,9 +8,14 @@ import {
   limparAvisoSessaoExpirada,
   obterToken,
   removerToken,
+  requisitar,
   salvarToken,
 } from '../services/apiClient'
-import { expiracaoDoToken, usuarioEhAdmin } from '../utils/jwt'
+import {
+  expiracaoDoToken,
+  usuarioEhAdmin,
+  usuarioEhProfessor,
+} from '../utils/jwt'
 import { limparRascunhosLocais } from '../services/comunicadoService'
 
 const SESSION_STORAGE_KEY = 'episteme_aluno_sessao'
@@ -49,6 +54,10 @@ export function AuthProvider({ children }) {
   })
 
   const eAdmin = useMemo(() => usuarioEhAdmin(token), [token])
+  const eProfessor = useMemo(
+    () => !eAdmin && (usuarioEhProfessor(token) || Boolean(aluno?.eProfessor)),
+    [token, eAdmin, aluno]
+  )
 
   const encerrarSessaoLocal = useCallback(() => {
     limparRascunhosLocais()
@@ -86,7 +95,52 @@ export function AuthProvider({ children }) {
     salvarToken(novoToken)
 
     try {
-      const { student } = await obterAluno()
+      const admin = usuarioEhAdmin(novoToken)
+      let professor = !admin && usuarioEhProfessor(novoToken)
+      let dadosProfessor = null
+      const usuarioId = lerUsuarioId(novoToken)
+
+      if (!admin && !professor && usuarioId) {
+        try {
+          dadosProfessor = await requisitar(
+            'turma',
+            `/professores/usuario_id/${usuarioId}`
+          )
+          if (dadosProfessor) {
+            professor = true
+          }
+        } catch {
+          professor = false
+        }
+      }
+
+      let student
+      if (admin || professor) {
+        const usuario = await requisitar('identidade', `/usuarios/${usuarioId}`)
+        const avatarUrl = usuario.foto
+          ? `${import.meta.env.VITE_API_IDENTIDADE_URL || ''}/usuarios/${usuario.id}/foto`
+          : null
+        student = {
+          id: usuario.id,
+          name: usuario.nome,
+          fullName: usuario.nome,
+          email: usuario.email,
+          matricula:
+            dadosProfessor?.matricula_id ??
+            usuario.matricula ??
+            (admin ? 'Coordenação' : 'Docente'),
+          course: admin ? 'Coordenação Acadêmica' : 'Corpo Docente',
+          avatarUrl,
+          eAdmin: admin,
+          eProfessor: professor,
+          professorId: dadosProfessor?.id ?? null,
+          metrics: [],
+        }
+      } else {
+        const res = await obterAluno()
+        student = { ...res.student, eAdmin: false, eProfessor: false }
+      }
+
       sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(student))
       limparAvisoSessaoExpirada()
       setToken(novoToken)
@@ -104,6 +158,11 @@ export function AuthProvider({ children }) {
     removerToken()
     removerAlunoSalvo()
     limparAvisoSessaoExpirada()
+    try {
+      sessionStorage.setItem('episteme_logout_manual', '1')
+    } catch {
+      // Ignora falha de storage
+    }
     setToken(null)
     setAluno(null)
   }, [])
@@ -126,6 +185,7 @@ export function AuthProvider({ children }) {
         token,
         aluno,
         eAdmin,
+        eProfessor,
         login,
         logout,
         atualizarSessaoUsuario,

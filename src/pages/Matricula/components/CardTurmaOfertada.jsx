@@ -75,7 +75,7 @@ export default function CardTurmaOfertada({
 
         {modoVisualizacao ? (
           <span className="turma-card__badge-periodo">
-            {turma.periodo_letivo || '2026.2'}
+            {turma.periodo_letivo || '—'}
           </span>
         ) : (
           <button

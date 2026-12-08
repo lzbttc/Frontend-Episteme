@@ -234,7 +234,7 @@
   align-items: center;
   gap: 7px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   background-color: var(--color-success, #16a34a);
   color: #ffffff;
   font-size: 12px;
@@ -548,7 +548,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.35rem 0.85rem;
-  border-radius: 9999px;
+  border-radius: 8px;
   background-color: var(--color-surface-soft, #f5f2ea);
   color: var(--color-text, #090d16);
   font-size: 0.8125rem;

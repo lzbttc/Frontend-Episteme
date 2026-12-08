@@ -3,7 +3,7 @@ import { InfoCircleIcon } from '../../../components/icons'
 import './CardResumoSolicitacao.css'
 
 export default function CardResumoSolicitacao({
-  periodoLetivo = '2026.2',
+  periodoLetivo = '—',
   periodoAberto = true,
   turmas = [],
   cargaHorariaTotal = 0,

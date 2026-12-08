@@ -27,7 +27,7 @@ const SUBTITULOS_POR_PERFIL = {
   [PERFIS.PROFESSOR]:
     'Orientações sobre gerenciamento de turmas, diários eletrônicos, horários e rotinas docentes.',
   [PERFIS.COORDENACAO]:
-    'Orientações sobre gestão acadêmica, deferimento de matrículas, turmas e ensalamento.',
+    'Orientações sobre gestão acadêmica, alunos, professores, cursos, turmas e comunicados.',
 }
 
 const CANAIS_ATENDIMENTO = [
@@ -405,10 +405,10 @@ function CentralAjuda() {
           <input
             type="text"
             className="central-ajuda__search-input"
-            placeholder="Pesquisar por assunto ou palavra-chave..."
+            placeholder="Buscar dúvida ou assunto..."
             value={termoBusca}
             onChange={(e) => setTermoBusca(e.target.value)}
-            aria-label="Pesquisar por assunto ou palavra-chave"
+            aria-label="Buscar dúvida ou assunto"
           />
           {termoBusca && (
             <button
@@ -430,7 +430,7 @@ function CentralAjuda() {
         aria-label="Conteúdo da Central de Ajuda"
       >
         <SectionHeading
-          title="Dúvidas frequentes"
+          title={`Dúvidas frequentes (${faqsPrioritarias.length})`}
           subtitle="Orientações organizadas por categoria"
           className="central-ajuda__section-header"
           action={
@@ -543,11 +543,6 @@ function CentralAjuda() {
             {/* Grupo 1: Dúvidas frequentes do perfil */}
             {faqsPrioritarias.length > 0 && (
               <div className="central-ajuda__faq-group">
-                <div className="central-ajuda__faq-group-header">
-                  <h3 className="central-ajuda__faq-group-title">
-                    Dúvidas frequentes ({faqsPrioritarias.length})
-                  </h3>
-                </div>
                 <Accordion
                   items={accordionItemsPrioritarias}
                   openIds={openFaqIds}
@@ -587,24 +582,47 @@ function CentralAjuda() {
         />
 
         <div className="central-ajuda__quick-action-tiles">
-          {CANAIS_ATENDIMENTO.map((canal) => (
-            <button
-              key={canal.id}
-              type="button"
-              className="central-ajuda__tile-btn"
-              onClick={() => setActiveCanalModal(canal)}
-              title={`Abrir detalhes de contato: ${canal.nome}`}
-            >
-              <div className="central-ajuda__tile-texts">
-                <span className="central-ajuda__tile-title">
-                  {canal.nome}
-                </span>
-                <span className="central-ajuda__tile-sub">
-                  {canal.email}
-                </span>
-              </div>
-            </button>
-          ))}
+          {CANAIS_ATENDIMENTO.map((canal) =>
+            canal.id === 'coordenacao' ? (
+              <a
+                key={canal.id}
+                href={
+                  import.meta.env.VITE_WHATSAPP_COORDENACAO_URL ||
+                  'https://wa.me/5500000000000'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className="central-ajuda__tile-btn"
+                title="Falar com a Coordenação pelo WhatsApp"
+              >
+                <div className="central-ajuda__tile-texts">
+                  <span className="central-ajuda__tile-title">
+                    {canal.nome} (WhatsApp)
+                  </span>
+                  <span className="central-ajuda__tile-sub">
+                    Atendimento direto via WhatsApp
+                  </span>
+                </div>
+              </a>
+            ) : (
+              <button
+                key={canal.id}
+                type="button"
+                className="central-ajuda__tile-btn"
+                onClick={() => setActiveCanalModal(canal)}
+                title={`Abrir detalhes de contato: ${canal.nome}`}
+              >
+                <div className="central-ajuda__tile-texts">
+                  <span className="central-ajuda__tile-title">
+                    {canal.nome}
+                  </span>
+                  <span className="central-ajuda__tile-sub">
+                    {canal.email}
+                  </span>
+                </div>
+              </button>
+            )
+          )}
         </div>
       </section>
 
