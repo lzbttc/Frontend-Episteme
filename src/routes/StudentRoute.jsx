@@ -3,18 +3,18 @@ import { useAuth } from '../hooks/useAuth'
 import { PATHS } from './paths'
 
 /**
- * Rota protegida para perfis não-administrativos (Aluno e Professor).
- * Redireciona administradores para o Painel da Coordenação em PATHS.inicio.
+ * Rota protegida exclusiva para estudantes (Aluno).
+ * Redireciona administradores e professores para sua visão inicial em PATHS.inicio.
  */
 export function StudentRoute({ children }) {
-  const { token, eAdmin } = useAuth()
+  const { token, eAdmin, eProfessor } = useAuth()
   const location = useLocation()
 
   if (!token) {
     return <Navigate to={PATHS.login} state={{ from: location }} replace />
   }
 
-  if (eAdmin) {
+  if (eAdmin || eProfessor) {
     return <Navigate to={PATHS.inicio} replace />
   }
 

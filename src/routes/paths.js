@@ -20,6 +20,12 @@ export const PATHS = {
   matriculaRevisao: '/matricula/revisao',
   matriculaComprovante: '/matricula/comprovante/:protocolo',
   matriculaSolicitacoes: '/matricula/solicitacoes',
+  politicaPrivacidade: '/politica-de-privacidade',
+  termosUso: '/termos-de-uso',
+  desempenho: '/desempenho',
+  documentos: '/documentos',
+  calendario: '/calendario',
+  gerenciamentoProfessores: '/gerenciamento-professores',
 }
 
 /**

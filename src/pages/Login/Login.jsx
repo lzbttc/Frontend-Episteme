@@ -10,7 +10,6 @@ import Input from '../../components/Input/Input'
 import {
   EyeIcon,
   EyeOffIcon,
-  HelpCircleFilledIcon,
   LockIcon,
   UserOutlineIcon,
 } from '../../components/icons'
@@ -52,7 +51,17 @@ function Login() {
     senha: '',
   })
 
-  const destino = location.state?.from?.pathname || PATHS.inicio
+  const veioDeLogout = (() => {
+    try {
+      return sessionStorage.getItem('episteme_logout_manual') === '1'
+    } catch {
+      return false
+    }
+  })()
+
+  const destino = veioDeLogout
+    ? PATHS.inicio
+    : location.state?.from?.pathname || PATHS.inicio
 
   if (token) {
     return <Navigate to={destino} replace />
@@ -117,6 +126,11 @@ function Login() {
         // Ignora erros de localStorage caso desabilitado pelo navegador
       }
 
+      try {
+        sessionStorage.removeItem('episteme_logout_manual')
+      } catch {
+        // Ignora falha de storage
+      }
       navigate(destino, { replace: true })
     } catch (err) {
       setGeneralError(err.message || 'Falha ao autenticar. Tente novamente.')
@@ -168,14 +182,6 @@ function Login() {
               </span>
             </div>
           </div>
-
-          <Link
-            to={PATHS.emBreve}
-            className="login-help-button"
-            aria-label="Ajuda"
-          >
-            <HelpCircleFilledIcon size={19} />
-          </Link>
         </header>
 
         <div className="login-header-divider" />
@@ -297,8 +303,6 @@ function Login() {
 
                   <span>Lembrar meu usuário</span>
                 </label>
-
-                <Link to={PATHS.emBreve}>Esqueceu a senha?</Link>
               </div>
 
               <Button type="submit" variant="dark" disabled={loading}>
@@ -313,11 +317,9 @@ function Login() {
         <footer className="login-footer">
           <nav className="login-footer-links" aria-label="Links institucionais">
             <div className="login-footer-links-row">
-              <Link to={PATHS.emBreve}>Termos de Uso</Link>
-              <Link to={PATHS.emBreve}>Privacidade</Link>
+              <Link to={PATHS.termosUso}>Termos de Uso</Link>
+              <Link to={PATHS.politicaPrivacidade}>Privacidade</Link>
             </div>
-
-            <Link to={PATHS.emBreve}>Ajuda e Suporte</Link>
           </nav>
 
           <div className="login-footer-info">
